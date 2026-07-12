@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9c7"/>
+      <stop offset="0.55" stop-color="#ffd9a8"/>
+      <stop offset="1" stop-color="#f6c58a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#fff6e6" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff6e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="foliage" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8bc48a"/>
+      <stop offset="1" stop-color="#4f9a5f"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7bb36a"/>
+      <stop offset="1" stop-color="#5b9a54"/>
+    </linearGradient>
+  </defs>
+
+  <!-- full-bleed background (safe for maskable + apple-touch) -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <circle cx="256" cy="214" r="230" fill="url(#sun)"/>
+
+  <!-- ground -->
+  <path d="M0 402 Q256 356 512 402 L512 512 L0 512 Z" fill="url(#ground)"/>
+
+  <!-- trunk -->
+  <path d="M243 404 C243 356 240 320 248 286 C252 268 260 262 262 262
+           C266 268 264 300 268 330 C271 356 270 380 270 404 Z"
+        fill="#8a5a3b"/>
+  <path d="M256 300 C240 288 226 284 214 288" stroke="#8a5a3b" stroke-width="11" fill="none" stroke-linecap="round"/>
+  <path d="M258 288 C276 276 292 274 306 280" stroke="#8a5a3b" stroke-width="11" fill="none" stroke-linecap="round"/>
+
+  <!-- canopy -->
+  <circle cx="256" cy="214" r="96" fill="url(#foliage)"/>
+  <circle cx="190" cy="238" r="62" fill="url(#foliage)"/>
+  <circle cx="322" cy="238" r="62" fill="url(#foliage)"/>
+  <circle cx="216" cy="176" r="58" fill="url(#foliage)"/>
+  <circle cx="300" cy="176" r="58" fill="url(#foliage)"/>
+  <circle cx="256" cy="150" r="52" fill="#93cd90"/>
+
+  <!-- highlights -->
+  <circle cx="228" cy="176" r="16" fill="#b7e2ac" opacity="0.7"/>
+  <circle cx="292" cy="200" r="12" fill="#b7e2ac" opacity="0.6"/>
+
+  <!-- fruits / gratitude -->
+  <circle cx="212" cy="228" r="12" fill="#f4b942"/>
+  <circle cx="306" cy="212" r="12" fill="#ef8fb0"/>
+  <circle cx="266" cy="256" r="12" fill="#f4b942"/>
+  <circle cx="238" cy="140" r="10" fill="#ef8fb0"/>
+  <circle cx="300" cy="252" r="10" fill="#f4b942"/>
+</svg>

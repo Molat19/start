@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dankbarkeitstagebuch 🌳</title>
+  <meta name="description" content="Wofür bist du heute dankbar? Dein Dankbarkeitsbaum wächst mit jedem Eintrag." />
+  <meta name="theme-color" content="#6ba368" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Dankbarkeit" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">
+        <img class="logo" src="icons/icon.svg" alt="" />
+        <div>Dankbarkeitstagebuch
+          <small id="today-label">Dein täglicher Moment</small>
+        </div>
+      </div>
+      <button class="icon-btn" id="theme-toggle" title="Hell / Dunkel" aria-label="Hell oder Dunkel umschalten">🌙</button>
+    </div>
+
+    <!-- ============ HEUTE ============ -->
+    <section class="view active" id="view-today">
+      <div class="greeting">
+        <h1 id="greeting-title">Schön, dass du da bist.</h1>
+        <p id="greeting-sub">Nimm dir einen Augenblick Zeit für dich.</p>
+      </div>
+
+      <div class="card composer">
+        <p class="prompt" id="prompt-text">Wofür bist du heute dankbar?</p>
+        <textarea id="entry-input" placeholder="Zum Beispiel: der erste Kaffee am Morgen, ein Anruf von einem Freund, die Sonne auf meiner Haut …" maxlength="600"></textarea>
+        <div class="chips" id="chips" role="group" aria-label="Kategorie (optional)">
+          <button class="chip" data-cat="Menschen 🧡">Menschen 🧡</button>
+          <button class="chip" data-cat="Natur 🌿">Natur 🌿</button>
+          <button class="chip" data-cat="Ich selbst 🌟">Ich selbst 🌟</button>
+          <button class="chip" data-cat="Kleine Freuden ☕">Kleine Freuden ☕</button>
+          <button class="chip" data-cat="Gesundheit 💪">Gesundheit 💪</button>
+          <button class="chip" data-cat="Erfolg 🎯">Erfolg 🎯</button>
+        </div>
+        <div class="row">
+          <span class="sub" id="char-hint">Noch so viel Platz für Gutes …</span>
+          <button class="btn primary" id="add-btn">Festhalten 🌱</button>
+        </div>
+        <div class="affirm" id="affirm"></div>
+      </div>
+
+      <div class="card" id="today-card">
+        <h2>Heute schon dankbar für …</h2>
+        <p class="sub" id="today-count">Noch kein Eintrag heute – fang mit einer Kleinigkeit an.</p>
+        <ul class="today-list" id="today-list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ BAUM ============ -->
+    <section class="view" id="view-tree">
+      <div class="greeting">
+        <h1>Dein Dankbarkeitsbaum</h1>
+        <p>Jeder Eintrag ist ein Blatt. Tippe ein Blatt an, um dich zu erinnern.</p>
+      </div>
+      <div class="tree-wrap" id="tree-wrap">
+        <div class="tree-stage" id="tree-stage">Setzling</div>
+        <div id="tree-svg"></div>
+        <div class="leaf-pop" id="leaf-pop"></div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h2 id="tree-headline">Dein Baum wächst.</h2>
+        <p class="sub" id="tree-caption">Je öfter du dankbar bist, desto voller wird die Krone.</p>
+        <div class="meter">
+          <div class="bar"><div class="fill" id="feel-fill"></div></div>
+          <div class="cap"><span>Dankbarkeitsgefühl</span><span id="feel-label">wächst …</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RÜCKBLICK ============ -->
+    <section class="view" id="view-overview">
+      <div class="greeting">
+        <h1>Dein Rückblick</h1>
+        <p>Eine wachsende, positive Welt – nur für dich.</p>
+      </div>
+
+      <div class="card">
+        <h2>In Zahlen</h2>
+        <p class="sub">So viel Gutes hast du schon gesammelt.</p>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="card">
+        <h2>Dein Jahr in Blättern</h2>
+        <p class="sub">Jedes Kästchen ist ein Tag. Grüner = mehr Dankbarkeit.</p>
+        <div class="heat" id="heat"></div>
+        <div class="heat-legend">
+          weniger
+          <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
+          <span class="cell l3"></span><span class="cell l4"></span>
+          mehr
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Alle Momente</h2>
+        <input class="search" id="search" type="text" placeholder="Suchen … (z. B. „Sonne“, „Mama“)" />
+        <div id="timeline"></div>
+      </div>
+    </section>
+
+    <!-- ============ EINSTELLUNGEN ============ -->
+    <section class="view" id="view-settings">
+      <div class="greeting">
+        <h1>Einstellungen</h1>
+        <p>Mach die App zu deiner.</p>
+      </div>
+
+      <div class="card">
+        <h2>Über dich</h2>
+        <div class="field">
+          <label for="name-input">Dein Name (optional)</label>
+          <input type="text" id="name-input" placeholder="z. B. Michael" maxlength="40" />
+          <div class="hint">Damit die App dich persönlich begrüßt.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tägliche Erinnerung</h2>
+        <p class="sub">Ein sanfter Anstupser, deinen Moment der Dankbarkeit nicht zu vergessen.</p>
+        <div class="switch-row">
+          <span>Erinnerung aktivieren</span>
+          <label class="switch"><input type="checkbox" id="reminder-toggle" /><span class="track"></span></label>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label for="reminder-time">Uhrzeit</label>
+          <input type="time" id="reminder-time" value="20:00" />
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost" id="test-notif">Test-Benachrichtigung</button>
+        </div>
+        <div class="note" id="notif-note"></div>
+      </div>
+
+      <div class="card">
+        <h2>Deine Daten</h2>
+        <p class="sub">Alles bleibt privat auf deinem Gerät. Nichts wird ins Internet geladen.</p>
+        <div class="btn-row">
+          <button class="btn" id="export-btn">Sicherung exportieren</button>
+          <button class="btn" id="import-btn">Sicherung laden</button>
+          <input type="file" id="import-file" accept="application/json" hidden />
+        </div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn ghost" id="reset-btn" style="color:#c76a6a">Alles löschen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Darstellung</h2>
+        <div class="field">
+          <label for="theme-select">Design</label>
+          <select id="theme-select">
+            <option value="auto">Automatisch (wie das System)</option>
+            <option value="light">Immer hell</option>
+            <option value="dark">Immer dunkel</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="empty" style="font-size:13px">Mit 💚 für deine kleinen und großen Momente.</p>
+    </section>
+  </main>
+
+  <!-- Navigation -->
+  <nav class="tabbar" role="tablist">
+    <button class="tab active" data-view="today"><span class="i">✍️</span>Heute</button>
+    <button class="tab" data-view="tree"><span class="i">🌳</span>Baum</button>
+    <button class="tab" data-view="overview"><span class="i">📖</span>Rückblick</button>
+    <button class="tab" data-view="settings"><span class="i">⚙️</span>Mehr</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="modal-back" id="modal-back">
+    <div class="modal">
+      <div class="big" id="modal-emoji">🎉</div>
+      <h3 id="modal-title">Meilenstein!</h3>
+      <p id="modal-text"></p>
+      <button class="btn primary" id="modal-close">Weiter so 🌳</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

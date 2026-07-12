@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+.AppleDouble
+
+# Editor / Tools
+.vscode/
+.idea/
+node_modules/
+
+# Persönliche Sicherungen des Tagebuchs
+dankbarkeitstagebuch-*.json

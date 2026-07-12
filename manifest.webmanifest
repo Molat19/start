@@ -1,0 +1,22 @@
+{
+  "name": "Dankbarkeitstagebuch",
+  "short_name": "Dankbarkeit",
+  "description": "Wofür bist du heute dankbar? Halte jeden Tag einen Moment fest – dein Dankbarkeitsbaum wächst mit jedem Eintrag zu einer positiven Welt, auf die du zurückblicken kannst.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "dankbarkeitstagebuch",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#fbf3e6",
+  "theme_color": "#6ba368",
+  "categories": ["lifestyle", "health", "productivity"],
+  "icons": [
+    { "src": "icons/icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
