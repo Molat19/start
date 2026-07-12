@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATELIER — Die Kunst, Geschichten zu erzählen</title>
+<meta name="description" content="Ein interaktives Lernsystem für Erzählkunst: wie Kunst gemacht wird, wie Geschichten erzählt werden — und wie du erzählst, wie noch kein anderer.">
+<style id="app-style">
+/* ============================================================
+   ATELIER — Design tokens
+   ============================================================ */
+:root{
+  /* light: "Tageslicht-Werkstatt" — Papier & Tinte */
+  --ground:#F1EEE7;
+  --surface:#FBFAF5;
+  --surface-2:#FFFFFF;
+  --line:#E4E0D4;
+  --line-strong:#D5CFBF;
+  --ink:#23222B;
+  --muted:#6C6979;
+  --faint:#9A96A3;
+  --ember:#B06A12;
+  --ember-strong:#8F5309;
+  --ember-tint:rgba(176,106,18,.10);
+  --ember-glow:rgba(176,106,18,.22);
+  --on-ember:#FFFFFF;
+  --moon:#3C7C95;
+  --moon-tint:rgba(60,124,149,.12);
+  --shadow:0 1px 2px rgba(40,32,18,.05), 0 10px 30px -16px rgba(40,32,18,.22);
+  --shadow-lg:0 24px 60px -28px rgba(40,32,18,.40);
+  --serif:'Iowan Old Style','Palatino Linotype','Palatino','Charter','Georgia',serif;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:'SF Mono','SFMono-Regular','JetBrains Mono','Menlo','Consolas',monospace;
+  --r:16px; --r-sm:10px;
+  --maxread:64ch;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ground:#14141D;
+    --surface:#1B1C27;
+    --surface-2:#232538;
+    --line:#2D2F41;
+    --line-strong:#3A3C52;
+    --ink:#ECE6D9;
+    --muted:#9C99AC;
+    --faint:#6E6C82;
+    --ember:#EBA23F;
+    --ember-strong:#F5B85E;
+    --ember-tint:rgba(235,162,63,.12);
+    --ember-glow:rgba(235,162,63,.26);
+    --on-ember:#14141D;
+    --moon:#7FB6CC;
+    --moon-tint:rgba(127,182,204,.14);
+    --shadow:0 1px 2px rgba(0,0,0,.30), 0 12px 34px -18px rgba(0,0,0,.66);
+    --shadow-lg:0 30px 70px -30px rgba(0,0,0,.78);
+  }
+}
+/* explicit theme override — must win over media query in both directions */
+:root[data-theme="light"]{
+  --ground:#F1EEE7; --surface:#FBFAF5; --surface-2:#FFFFFF; --line:#E4E0D4; --line-strong:#D5CFBF;
+  --ink:#23222B; --muted:#6C6979; --faint:#9A96A3;
+  --ember:#B06A12; --ember-strong:#8F5309; --ember-tint:rgba(176,106,18,.10); --ember-glow:rgba(176,106,18,.22); --on-ember:#FFFFFF;
+  --moon:#3C7C95; --moon-tint:rgba(60,124,149,.12);
+  --shadow:0 1px 2px rgba(40,32,18,.05), 0 10px 30px -16px rgba(40,32,18,.22);
+  --shadow-lg:0 24px 60px -28px rgba(40,32,18,.40);
+}
+:root[data-theme="dark"]{
+  --ground:#14141D; --surface:#1B1C27; --surface-2:#232538; --line:#2D2F41; --line-strong:#3A3C52;
+  --ink:#ECE6D9; --muted:#9C99AC; --faint:#6E6C82;
+  --ember:#EBA23F; --ember-strong:#F5B85E; --ember-tint:rgba(235,162,63,.12); --ember-glow:rgba(235,162,63,.26); --on-ember:#14141D;
+  --moon:#7FB6CC; --moon-tint:rgba(127,182,204,.14);
+  --shadow:0 1px 2px rgba(0,0,0,.30), 0 12px 34px -18px rgba(0,0,0,.66);
+  --shadow-lg:0 30px 70px -30px rgba(0,0,0,.78);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.6;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+::selection{background:var(--ember-glow); color:var(--ink)}
+a{color:var(--ember-strong)}
+h1,h2,h3,h4{font-family:var(--serif); font-weight:600; line-height:1.15; text-wrap:balance; margin:0}
+p{margin:0 0 1em}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--ember); outline-offset:2px; border-radius:6px}
+
+.eyebrow{font-family:var(--mono); font-size:.66rem; letter-spacing:.22em; text-transform:uppercase; color:var(--faint)}
+.mono{font-family:var(--mono)}
+
+/* ---------- App shell ---------- */
+.app{display:grid; grid-template-columns:288px minmax(0,1fr); min-height:100vh}
+.topbar{
+  grid-column:1 / -1; position:sticky; top:0; z-index:40;
+  display:flex; align-items:center; gap:16px;
+  padding:12px clamp(16px,3vw,28px);
+  background:color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter:saturate(1.4) blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:11px; text-decoration:none; color:inherit}
+.brand .flame{
+  width:30px; height:30px; border-radius:9px; flex:none;
+  background:radial-gradient(120% 120% at 50% 15%, var(--ember-strong), color-mix(in srgb,var(--ember) 60%, #000 20%));
+  display:grid; place-items:center; box-shadow:0 0 0 1px var(--line-strong), 0 6px 18px -8px var(--ember-glow);
+}
+.brand .flame svg{width:16px; height:16px}
+.brand b{font-family:var(--serif); font-size:1.12rem; letter-spacing:.16em; font-weight:600}
+.brand small{display:block; font-family:var(--mono); font-size:.56rem; letter-spacing:.18em; color:var(--faint); text-transform:uppercase; margin-top:-2px}
+.topbar .spacer{flex:1}
+
+.hud{display:flex; align-items:center; gap:14px}
+.level-badge{display:flex; align-items:center; gap:10px}
+.ring{--p:0; width:38px; height:38px; flex:none; border-radius:50%;
+  background:conic-gradient(var(--ember) calc(var(--p)*1%), var(--line) 0);
+  display:grid; place-items:center; transition:background .6s ease}
+.ring i{width:30px; height:30px; border-radius:50%; background:var(--ground); display:grid; place-items:center;
+  font-family:var(--mono); font-size:.72rem; font-style:normal; font-weight:600; color:var(--ember)}
+.level-txt{line-height:1.1}
+.level-txt b{font-family:var(--serif); font-size:.92rem}
+.level-txt span{display:block; font-family:var(--mono); font-size:.6rem; letter-spacing:.1em; color:var(--muted)}
+.streak{display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:.82rem; color:var(--muted);
+  padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface)}
+.streak.hot{color:var(--ember-strong); border-color:var(--ember-tint); background:var(--ember-tint)}
+.icon-btn{width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--surface);
+  color:var(--muted); display:grid; place-items:center; cursor:pointer; transition:.16s}
+.icon-btn:hover{color:var(--ink); border-color:var(--line-strong)}
+.icon-btn svg{width:17px; height:17px}
+.menu-btn{display:none}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  position:sticky; top:63px; align-self:start; height:calc(100vh - 63px); overflow-y:auto;
+  border-right:1px solid var(--line); padding:20px 14px 40px;
+  scrollbar-width:thin;
+}
+.nav-group{margin-bottom:8px}
+.nav-item{display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  padding:9px 12px; border-radius:10px; border:0; background:transparent; color:var(--muted);
+  font-size:.92rem; font-weight:500; cursor:pointer; transition:.14s}
+.nav-item:hover{background:var(--surface); color:var(--ink)}
+.nav-item.active{background:var(--ember-tint); color:var(--ink)}
+.nav-item.active .ni-ic{color:var(--ember)}
+.ni-ic{width:18px; height:18px; flex:none; color:var(--faint)}
+.ni-ic svg{width:100%; height:100%}
+
+.path-head{display:flex; align-items:center; justify-content:space-between; padding:16px 12px 8px}
+.path-head .eyebrow{color:var(--faint)}
+.path-phase{margin-top:6px}
+.phase-label{display:flex; align-items:baseline; gap:8px; padding:7px 12px 4px}
+.phase-label .rn{font-family:var(--mono); font-size:.62rem; letter-spacing:.14em; color:var(--ember); font-weight:600}
+.phase-label .pt{font-family:var(--serif); font-size:.82rem; color:var(--muted)}
+.mod-link{display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer;
+  padding:7px 12px; border-radius:9px; border:0; background:transparent; color:var(--muted); font-size:.86rem; transition:.14s}
+.mod-link:hover{background:var(--surface); color:var(--ink)}
+.mod-link.active{background:var(--surface); color:var(--ink); box-shadow:inset 2px 0 0 var(--ember)}
+.mod-dot{width:15px; height:15px; flex:none; border-radius:50%; border:1.6px solid var(--line-strong); position:relative; transition:.2s}
+.mod-link.done .mod-dot{background:var(--moon); border-color:var(--moon)}
+.mod-link.done .mod-dot::after{content:""; position:absolute; inset:0; background:no-repeat center/9px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg>")}
+.mod-link .mc{font-family:var(--mono); font-size:.62rem; color:var(--faint); margin-left:auto}
+
+/* ---------- Main ---------- */
+.main{min-width:0; padding:0 0 80px; overflow-x:clip}
+.view{max-width:960px; margin:0 auto; padding:clamp(20px,3.4vw,40px) clamp(16px,3.4vw,40px) 0}
+.view-narrow{max-width:760px}
+
+/* Hero */
+.hero{position:relative; border-radius:calc(var(--r) + 6px); overflow:hidden; border:1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 82% -10%, var(--ember-tint), transparent 60%),
+    linear-gradient(180deg, var(--surface), var(--ground));
+  padding:clamp(26px,4.5vw,52px); box-shadow:var(--shadow)}
+.hero canvas{position:absolute; inset:0; width:100%; height:100%; z-index:0; opacity:.9}
+.hero-in{position:relative; z-index:1; max-width:none}
+.hero h1{font-size:clamp(2rem,5.2vw,3.5rem); letter-spacing:-.01em}
+.hero .lede{font-family:var(--serif); font-size:clamp(1.05rem,2vw,1.32rem); color:var(--muted); max-width:34ch; margin-top:14px}
+.hero .lede em{color:var(--ink); font-style:italic}
+.origin{margin-top:26px; padding:16px 18px; border-left:3px solid var(--ember); border-radius:0 var(--r-sm) var(--r-sm) 0;
+  background:var(--ember-tint); max-width:52ch}
+.origin .eyebrow{color:var(--ember-strong); margin-bottom:6px}
+.origin p{font-family:var(--serif); font-style:italic; margin:0; color:var(--ink); font-size:1.02rem; line-height:1.5}
+.hero-cta{display:flex; flex-wrap:wrap; gap:12px; margin-top:26px}
+
+/* Buttons */
+.btn{display:inline-flex; align-items:center; gap:9px; padding:11px 18px; border-radius:11px; cursor:pointer;
+  font-size:.94rem; font-weight:600; border:1px solid transparent; transition:.16s; text-decoration:none}
+.btn svg{width:16px; height:16px}
+.btn-primary{background:var(--ember); color:var(--on-ember); box-shadow:0 8px 22px -12px var(--ember-glow)}
+.btn-primary:hover{background:var(--ember-strong); transform:translateY(-1px)}
+.btn-ghost{background:var(--surface); color:var(--ink); border-color:var(--line-strong)}
+.btn-ghost:hover{border-color:var(--ember); color:var(--ember-strong)}
+.btn-sm{padding:8px 13px; font-size:.84rem; border-radius:9px}
+.btn:disabled{opacity:.5; cursor:default; transform:none}
+
+/* Card grid */
+.grid{display:grid; gap:18px; margin-top:22px}
+.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+.grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:22px; box-shadow:var(--shadow)}
+.card h3{font-size:1.16rem; margin-bottom:6px}
+.card .eyebrow{margin-bottom:12px; display:block}
+.card p{color:var(--muted); font-size:.95rem}
+.card.tap{cursor:pointer; transition:.18s}
+.card.tap:hover{transform:translateY(-3px); border-color:var(--ember); box-shadow:var(--shadow-lg)}
+
+.section-title{display:flex; align-items:baseline; gap:14px; margin:40px 0 4px}
+.section-title h2{font-size:1.7rem}
+.section-title .eyebrow{color:var(--ember-strong)}
+.section-sub{color:var(--muted); margin:0 0 4px; max-width:var(--maxread)}
+
+/* progress bar (inline) */
+.pbar{height:8px; border-radius:99px; background:var(--line); overflow:hidden}
+.pbar i{display:block; height:100%; background:linear-gradient(90deg,var(--ember),var(--ember-strong)); border-radius:99px; transition:width .6s cubic-bezier(.2,.8,.2,1)}
+
+/* Module reader */
+.mod-header{margin-bottom:8px}
+.mod-header .phase-tag{font-family:var(--mono); font-size:.66rem; letter-spacing:.18em; text-transform:uppercase; color:var(--ember-strong)}
+.mod-header h1{font-size:clamp(1.8rem,4vw,2.6rem); margin:8px 0 6px}
+.mod-header .sub{color:var(--muted); font-family:var(--serif); font-style:italic; font-size:1.12rem}
+.reader{font-family:var(--serif); font-size:1.12rem; line-height:1.72; max-width:var(--maxread)}
+.reader p{margin:0 0 1.05em}
+.reader strong{color:var(--ink); font-weight:700}
+.reader em{color:var(--ember-strong); font-style:italic}
+.reader ul{padding-left:1.1em; margin:0 0 1.1em}
+.reader li{margin:0 0 .55em}
+.reader li b{font-weight:700}
+.pull{margin:26px 0; padding:20px 22px; border-radius:var(--r); background:var(--moon-tint); border:1px solid color-mix(in srgb,var(--moon) 30%, transparent)}
+.pull .eyebrow{color:var(--moon); margin-bottom:8px; display:block}
+.pull p{font-family:var(--serif); font-size:1.22rem; font-style:italic; line-height:1.4; margin:0; color:var(--ink); max-width:none}
+
+/* Exercise / practice block */
+.exercise{margin:30px 0 8px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow)}
+.exercise-head{padding:18px 22px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:flex-start; background:var(--ember-tint)}
+.exercise-head .badge{width:34px;height:34px;border-radius:9px;flex:none;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;color:var(--ember)}
+.exercise-head .badge svg{width:18px;height:18px}
+.exercise-head h3{font-size:1.12rem; margin-bottom:2px}
+.exercise-head p{margin:0; color:var(--muted); font-size:.92rem}
+.exercise-body{padding:20px 22px; display:grid; gap:16px}
+.field label{display:block; font-size:.82rem; font-weight:600; margin-bottom:6px; color:var(--ink)}
+.field label .hint{display:block; font-weight:400; color:var(--faint); font-size:.78rem; margin-top:2px}
+textarea, input[type=text]{width:100%; font-family:var(--serif); font-size:1.02rem; color:var(--ink);
+  background:var(--surface-2); border:1px solid var(--line-strong); border-radius:var(--r-sm); padding:11px 13px; resize:vertical; transition:.15s}
+textarea{min-height:72px; line-height:1.55}
+textarea:focus, input[type=text]:focus{border-color:var(--ember); box-shadow:0 0 0 3px var(--ember-tint); outline:none}
+textarea::placeholder, input::placeholder{color:var(--faint); font-style:italic}
+.exercise-foot{padding:0 22px 20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+.saved-tag{font-family:var(--mono); font-size:.72rem; color:var(--moon); display:none; align-items:center; gap:6px}
+.saved-tag.show{display:inline-flex}
+.saved-tag svg{width:13px;height:13px}
+
+.mod-nav{display:flex; justify-content:space-between; gap:12px; margin-top:34px; padding-top:22px; border-top:1px solid var(--line)}
+
+/* Werkstatt tools */
+.tool{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:0; overflow:hidden; box-shadow:var(--shadow); margin-bottom:22px}
+.tool-head{padding:20px 22px 16px; border-bottom:1px solid var(--line)}
+.tool-head h3{font-size:1.24rem; display:flex; align-items:center; gap:10px}
+.tool-head h3 .ti{width:22px;height:22px;color:var(--ember)}
+.tool-head p{margin:8px 0 0; color:var(--muted); font-size:.92rem; max-width:var(--maxread)}
+.tool-body{padding:20px 22px}
+
+/* Idea crosser */
+.spark{display:grid; gap:10px}
+.spark-row{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface-2)}
+.spark-row .k{font-family:var(--mono); font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); width:80px; flex:none}
+.spark-row .v{font-family:var(--serif); font-size:1.05rem; flex:1; min-width:0}
+.spark-lock{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--faint);cursor:pointer;display:grid;place-items:center;flex:none;transition:.15s}
+.spark-lock:hover{color:var(--ink)}
+.spark-lock.on{color:var(--ember); border-color:var(--ember); background:var(--ember-tint)}
+.spark-lock svg{width:14px;height:14px}
+.spark-seed{margin-top:16px; padding:18px 20px; border-radius:var(--r-sm); background:var(--moon-tint); border:1px solid color-mix(in srgb,var(--moon) 26%, transparent); font-family:var(--serif); font-size:1.08rem; line-height:1.5; font-style:italic}
+
+/* Story circle */
+.circle-wrap{display:grid; grid-template-columns:minmax(0,300px) 1fr; gap:26px; align-items:start}
+.circle-svg{width:100%; max-width:300px; aspect-ratio:1; margin:0 auto}
+.circle-node{cursor:pointer}
+.circle-node circle{fill:var(--surface-2); stroke:var(--line-strong); stroke-width:2; transition:.2s}
+.circle-node.filled circle{fill:var(--ember); stroke:var(--ember)}
+.circle-node.active circle{stroke:var(--ember); stroke-width:3}
+.circle-node text{font-family:var(--mono); font-size:9px; fill:var(--muted); text-anchor:middle; dominant-baseline:middle}
+.circle-node.filled text{fill:var(--on-ember)}
+.circle-steps{display:grid; gap:12px}
+.cstep label{display:flex; gap:8px; align-items:baseline; font-size:.84rem; font-weight:600; margin-bottom:5px}
+.cstep label .n{font-family:var(--mono); color:var(--ember); font-size:.72rem}
+.cstep label .g{color:var(--faint); font-weight:400; font-family:var(--serif); font-style:italic}
+
+/* Forge result */
+.forge-card{margin-top:18px; padding:20px 22px; border-radius:var(--r-sm); border:1px solid var(--line-strong); background:var(--surface-2)}
+.forge-card .fname{font-family:var(--serif); font-size:1.3rem; margin-bottom:4px}
+.forge-card .farc{font-family:var(--serif); font-style:italic; color:var(--ember-strong); font-size:1.05rem; line-height:1.5; margin:10px 0 0}
+.forge-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 20px; margin-top:14px}
+.forge-grid div{font-size:.9rem}
+.forge-grid .fk{font-family:var(--mono); font-size:.6rem; letter-spacing:.12em; text-transform:uppercase; color:var(--faint)}
+
+/* Scene check */
+.check-list{display:grid; gap:10px; margin-top:6px}
+.check-item{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--line); border-radius:var(--r-sm); cursor:pointer; transition:.15s; background:var(--surface-2)}
+.check-item:hover{border-color:var(--line-strong)}
+.check-item.on{border-color:var(--moon); background:var(--moon-tint)}
+.check-box{width:22px;height:22px;border-radius:6px;border:2px solid var(--line-strong);flex:none;display:grid;place-items:center;transition:.15s}
+.check-item.on .check-box{background:var(--moon); border-color:var(--moon)}
+.check-box svg{width:13px;height:13px;color:#fff;opacity:0;transition:.15s}
+.check-item.on .check-box svg{opacity:1}
+.check-item .ct b{display:block; font-size:.92rem; margin-bottom:1px}
+.check-item .ct span{font-size:.82rem; color:var(--muted)}
+.check-score{margin-top:16px; font-family:var(--serif); font-style:italic; color:var(--muted)}
+
+/* Notebook */
+.note-entry{border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; background:var(--surface); margin-bottom:14px}
+.note-entry .ne-head{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+.note-entry .ne-src{font-family:var(--mono); font-size:.6rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ember-strong); padding:3px 8px; background:var(--ember-tint); border-radius:99px}
+.note-entry .ne-date{font-family:var(--mono); font-size:.72rem; color:var(--faint)}
+.note-entry .ne-del{margin-left:auto; background:transparent; border:0; color:var(--faint); cursor:pointer; font-size:.78rem; padding:4px}
+.note-entry .ne-del:hover{color:var(--ember-strong)}
+.note-entry h4{font-size:1rem; margin-bottom:6px}
+.note-entry .ne-body{font-family:var(--serif); white-space:pre-wrap; color:var(--ink); font-size:1rem; line-height:1.55}
+.note-empty{text-align:center; padding:48px 20px; color:var(--muted)}
+.note-empty svg{width:40px;height:40px;color:var(--faint);margin-bottom:12px}
+
+/* Fortschritt */
+.stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+.stat{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:20px; text-align:center}
+.stat .num{font-family:var(--serif); font-size:2.4rem; font-weight:600; color:var(--ember); font-variant-numeric:tabular-nums}
+.stat .lab{font-family:var(--mono); font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-top:2px}
+.levels{display:grid; gap:10px; margin-top:8px}
+.lvl-row{display:flex; align-items:center; gap:14px; padding:13px 16px; border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface)}
+.lvl-row.on{border-color:var(--ember); background:var(--ember-tint)}
+.lvl-row.locked{opacity:.5}
+.lvl-row .ln{font-family:var(--mono); font-size:.72rem; color:var(--ember); width:28px}
+.lvl-row .lt{font-family:var(--serif); font-size:1.05rem; flex:1}
+.lvl-row .lx{font-family:var(--mono); font-size:.76rem; color:var(--muted)}
+.badges{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; margin-top:8px}
+.badge-item{display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:18px 12px; border:1px solid var(--line); border-radius:var(--r); background:var(--surface)}
+.badge-item.locked{opacity:.42; filter:grayscale(.6)}
+.badge-item .bi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ember-tint);color:var(--ember)}
+.badge-item.locked .bi{background:var(--line); color:var(--faint)}
+.badge-item .bi svg{width:20px;height:20px}
+.badge-item b{font-size:.86rem}
+.badge-item span{font-size:.74rem; color:var(--muted); line-height:1.35}
+
+.footer{max-width:960px; margin:60px auto 0; padding:24px clamp(16px,3.4vw,40px); border-top:1px solid var(--line); color:var(--muted); font-size:.84rem}
+.footer p{margin:0 0 .5em}
+.footer .row{display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+
+/* Toast */
+.toast{position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px); z-index:80;
+  background:var(--ink); color:var(--ground); padding:12px 20px; border-radius:12px; font-size:.9rem; font-weight:500;
+  box-shadow:var(--shadow-lg); opacity:0; pointer-events:none; transition:.28s; display:flex; align-items:center; gap:10px}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+.toast .xp{font-family:var(--mono); color:var(--ember); font-weight:700}
+
+/* Scrim for mobile drawer */
+.scrim{position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:35; opacity:0; pointer-events:none; transition:.2s}
+.scrim.show{opacity:1; pointer-events:auto}
+
+/* ---------- Responsive ---------- */
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .menu-btn{display:grid}
+  .sidebar{position:fixed; top:0; left:0; height:100vh; width:300px; z-index:50; background:var(--ground);
+    transform:translateX(-100%); transition:transform .24s cubic-bezier(.2,.8,.2,1); box-shadow:var(--shadow-lg); padding-top:16px}
+  .sidebar.open{transform:none}
+  .grid.cols-3{grid-template-columns:1fr 1fr}
+  .circle-wrap{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr 1fr}
+}
+@media (max-width:600px){
+  body{font-size:16px}
+  .topbar{gap:10px}
+  .hud{gap:10px}
+  .brand{min-width:0; overflow:hidden}
+  .brand b{font-size:1rem}
+  .streak{padding:6px 9px}
+  .hud .level-txt{display:none}
+  .grid.cols-2,.grid.cols-3{grid-template-columns:1fr}
+  .forge-grid{grid-template-columns:1fr}
+  .streak span.lbl{display:none}
+  .brand small{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important; transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<!-- INNER:START -->
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="icon-btn menu-btn" data-action="toggle-menu" aria-label="Menü">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a class="brand" href="#" data-nav="home">
+      <span class="flame">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--on-ember)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3-1 4-1 6a3 3 0 0 0 6 0c0-1 0-2-1-3 2 1 4 4 4 8a8 8 0 1 1-16 0c0-3 2-5 3-7 1 2 2 2 3 1 1-1 1-3-1-5Z"/></svg>
+      </span>
+      <span><b>ATELIER</b><small>Erzählkunst</small></span>
+    </a>
+    <div class="spacer"></div>
+    <div class="hud">
+      <div class="streak" id="streak" title="Übungstage in Folge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3-1 4-1 6a3 3 0 0 0 6 0c0-1 0-2-1-3 2 1 4 4 4 8a8 8 0 1 1-16 0c0-3 2-5 3-7 1 2 2 2 3 1 1-1 1-3-1-5Z"/></svg>
+        <span><b id="streak-n">0</b><span class="lbl"> Tage</span></span>
+      </div>
+      <div class="level-badge">
+        <div class="ring" id="ring"><i id="ring-lvl">1</i></div>
+        <div class="level-txt"><b id="level-name">Lehrling</b><span id="level-xp">0 XP</span></div>
+      </div>
+      <button class="icon-btn" data-action="toggle-theme" aria-label="Farbschema wechseln" id="theme-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <nav>
+      <div class="nav-group">
+        <button class="nav-item" data-nav="home"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Übersicht</button>
+        <button class="nav-item" data-nav="werkstatt"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3Z"/></svg></span>Werkstatt</button>
+        <button class="nav-item" data-nav="notizbuch"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16a1 1 0 0 0 1 1h15V3H5a1 1 0 0 0-1 1Z"/><path d="M8 3v18"/></svg></span>Notizbuch</button>
+        <button class="nav-item" data-nav="fortschritt"><span class="ni-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></span>Fortschritt</button>
+      </div>
+      <div class="path-head"><span class="eyebrow">Der Lernpfad</span><span class="mono" style="font-size:.66rem;color:var(--faint)" id="path-count"></span></div>
+      <div id="path-nav"></div>
+    </nav>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+<div class="scrim" id="scrim" data-action="close-menu"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   ATELIER — interaktives Lernsystem für Erzählkunst
+   Alles läuft lokal im Browser. Fortschritt wird in localStorage gespeichert.
+   ===================================================================== */
+(function(){
+"use strict";
+
+/* ---------- Curriculum ---------- */
+const PHASES = [
+  { id:"p1", rn:"I", title:"Das Fundament", sub:"Warum überhaupt erzählen?", modules:[
+    { id:"m1", code:"01", title:"Warum wir Geschichten erzählen", sub:"Die älteste Technologie der Menschheit",
+      learn:`<p>Seit rund 40.000 Jahren sitzen Menschen am Feuer und erzählen. <strong>Bevor es Schrift gab, gab es Geschichten.</strong> Warum hält sich etwas so hartnäckig durch die ganze Menschheitsgeschichte?</p>
+<p>Weil eine Geschichte die älteste Technologie ist, um <em>Erfahrung zu übertragen, ohne sie selbst machen zu müssen</em>. Sie ist ein Flugsimulator für das Leben: Wir erleben den Verrat, den Verlust, den Mut einer Figur — und lernen daraus, ohne zu bluten.</p>
+<p>Der Psychologe Jerome Bruner schätzte, dass wir uns Inhalte in Geschichtenform bis zu <strong>22-mal besser merken</strong> als nackte Fakten. Der Grund: Eine Geschichte verwandelt Information in Erfahrung — und Erfahrung in Gefühl. Und nur Gefühl bewegt Menschen wirklich.</p>`,
+      idea:"Du erzählst nicht, um zu informieren. Du erzählst, um jemanden etwas fühlen zu lassen, das er nicht mehr vergisst.",
+      exercise:{ intro:"Denk an eine Geschichte, die dich als Kind geprägt hat — ein Buch, ein Film, etwas, das dir jemand erzählt hat.",
+        fields:[
+          {k:"was", label:"Was ist passiert?", hint:"In 2–3 Sätzen, ganz nüchtern.", rows:3},
+          {k:"gefuehl", label:"Was hast du dabei gefühlt — und was hat es dich über die Welt gelehrt?", hint:"Das ist der eigentliche Kern. Warum ist es geblieben?", rows:3}
+        ]} },
+    { id:"m2", code:"02", title:"Die Anatomie einer Geschichte", sub:"Fünf Teile, in jeder Geschichte der Welt",
+      learn:`<p>Reduziere jede Geschichte der Welt auf ihren Kern, und du findest fünf Teile:</p>
+<ul>
+<li><b>Jemand</b> — eine Figur, mit der wir mitgehen können.</li>
+<li><b>will etwas</b> — ein Begehren. Ohne Begehren kein Antrieb.</li>
+<li><b>aber etwas steht im Weg</b> — ein Hindernis, ein Konflikt.</li>
+<li><b>also handelt sie</b> — sie versucht etwas, sie wählt.</li>
+<li><b>und wird verändert</b> — am Ende ist sie nicht mehr dieselbe.</li>
+</ul>
+<p>Fehlt das Hindernis, gibt es keine Spannung — nur eine Liste von Ereignissen: „und dann, und dann, und dann". E. M. Forster brachte es auf den Punkt: <em>„Der König starb und dann starb die Königin"</em> ist eine Chronik. <em>„Der König starb, und dann starb die Königin — aus Kummer"</em> ist eine Geschichte. Der Unterschied ist <strong>Kausalität</strong>: das eine geschieht <em>wegen</em> des anderen.</p>`,
+      idea:`„Und dann" ist eine Liste. „Deshalb" und „Aber" sind eine Geschichte.`,
+      exercise:{ intro:"Nimm irgendeine Idee — egal wie klein — und spann sie über die fünf Finger. Das ist das kleinste vollständige Skelett einer Geschichte.",
+        fields:[
+          {k:"wer", label:"Wer?", hint:"Die Figur.", rows:1},
+          {k:"will", label:"Will was?", hint:"Das Begehren.", rows:1},
+          {k:"aber", label:"Aber?", hint:"Das Hindernis.", rows:1},
+          {k:"also", label:"Also?", hint:"Was tut sie?", rows:1},
+          {k:"wandel", label:"Und wird wie verändert?", hint:"Wer ist sie am Ende?", rows:1}
+        ]} }
+  ]},
+  { id:"p2", rn:"II", title:"Die Struktur", sub:"Das Rückgrat, nicht der Käfig", modules:[
+    { id:"m3", code:"03", title:"Die großen Formen", sub:"Drei-Akt · Heldenreise · Story Circle · Kishōtenketsu",
+      learn:`<p>Struktur ist kein Käfig, sondern ein <strong>Rückgrat</strong> — etwas, an dem die Geschichte aufrecht stehen kann. Vier Formen, die du kennen solltest:</p>
+<ul>
+<li><b>Der Drei-Akt</b> (Aristoteles bis Hollywood): Aufbau → Konfrontation → Auflösung. Zwei Wendepunkte kippen die Handlung in eine neue Richtung.</li>
+<li><b>Die Heldenreise</b> (Campbell, Vogler): gewohnte Welt → Ruf → Schwelle → Prüfungen → tiefste Höhle → Rückkehr, verwandelt. Das Muster von Odysseus bis <em>Star Wars</em>.</li>
+<li><b>Der Story Circle</b> (Dan Harmon): acht Schritte im Kreis — <em>Du · Brauchst · Gehst · Suchst · Findest · Nimmst den Preis · Kehrst zurück · Hast dich gewandelt.</em> Das praktischste Werkzeug von allen.</li>
+<li><b>Kishōtenketsu</b> (Ostasien): eine Struktur ganz <em>ohne</em> Konflikt — Einführung → Entwicklung → <b>die Wendung</b> (etwas Unerwartetes, scheinbar Unverbundenes) → Zusammenführung. Der Beweis, dass Konflikt nicht die einzige Art ist zu erzählen.</li>
+</ul>
+<p>Du findest den Story Circle als Werkzeug in der <em>Werkstatt</em> — dort kannst du eine eigene Geschichte durch die acht Schritte schicken.</p>`,
+      idea:"Lerne die Formen so gut, dass du sie mit Absicht brechen kannst — nicht aus Versehen.",
+      exercise:{ intro:"Nimm einen Film oder ein Buch, das du liebst, und schau ihm ins Skelett.",
+        fields:[
+          {k:"werk", label:"Welches Werk?", hint:"", rows:1},
+          {k:"form", label:"Welche Form passt am besten — und warum?", hint:"Drei-Akt, Heldenreise, Story Circle oder Kishōtenketsu?", rows:2},
+          {k:"wende", label:"Wo ist der größte Wendepunkt — der Moment, an dem alles kippt?", hint:"", rows:2}
+        ]} },
+    { id:"m4", code:"04", title:"Konflikt, Spannung & Einsatz", sub:"Die Bombe unter dem Tisch",
+      learn:`<p>Spannung entsteht nicht aus Action, sondern aus <strong>Einsatz</strong> (was steht auf dem Spiel?) plus <strong>Ungewissheit</strong> (geht es gut aus?). Frag bei jeder Szene: <em>Was will die Figur jetzt — und was verliert sie, wenn sie es nicht bekommt?</em></p>
+<p>Konflikt hat drei Ebenen: gegen <b>andere</b> (der Widersacher), gegen die <b>Welt</b> (Umstände, Schicksal) und gegen <b>sich selbst</b> (der innere Konflikt — fast immer der stärkste).</p>
+<p>Hitchcock erklärte Spannung mit der Bombe unter dem Tisch: Explodiert sie überraschend, hast du zehn Sekunden Schreck. Zeigst du dem Publikum die Bombe, während die Figuren ahnungslos plaudern, hast du zehn <em>Minuten</em> Spannung. Das ist <b>dramatische Ironie</b>: der Zuschauer weiß mehr als die Figur.</p>
+<p>Und verknüpfe das Große immer mit dem Persönlichen. Es geht nie nur darum, „die Welt zu retten" — es geht darum, dass <em>diese</em> Figur <em>diese eine</em> Person nicht verlieren will.</p>`,
+      idea:`Kein Einsatz, keine Spannung. Frag bei jeder Szene: „Na und? Was, wenn sie scheitert?"`,
+      exercise:{ intro:"Nimm eine völlig banale Situation — jemand kommt zu spät zur Arbeit. Schreib sie dreimal, jedes Mal steht mehr auf dem Spiel.",
+        fields:[
+          {k:"e1", label:"Einsatz niedrig", hint:"Ärgerlich, mehr nicht.", rows:2},
+          {k:"e2", label:"Einsatz höher", hint:"Jetzt hängt etwas davon ab.", rows:2},
+          {k:"e3", label:"Einsatz unerträglich", hint:"Was macht es zum Albtraum? Was verknüpfst du?", rows:2}
+        ]} }
+  ]},
+  { id:"p3", rn:"III", title:"Das Herz", sub:"Figuren & Bedeutung", modules:[
+    { id:"m5", code:"05", title:"Figuren, die leben", sub:"Wollen, Brauchen und die Lüge",
+      learn:`<p>Eine lebendige Figur trägt immer zwei Dinge in sich, die sich widersprechen:</p>
+<ul>
+<li><b>Das Wollen</b> (want) — das äußere Ziel, das sie klar benennen kann. „Ich will diese Beförderung."</li>
+<li><b>Das Brauchen</b> (need) — die innere Wahrheit, die sie oft selbst nicht sieht. „Ich muss lernen, dass ich auch ohne Erfolg genug bin."</li>
+</ul>
+<p>Meist muss die Figur ihr <em>Wollen</em> aufgeben, um ihr <em>Brauchen</em> zu finden. Darunter liegt <b>die Lüge, die sie glaubt</b> — etwa „Ich bin nur wertvoll, wenn ich perfekt bin" — geboren aus einer alten Wunde, dem <em>Gespenst</em> in ihrer Vergangenheit. Der <b>Bogen</b> einer Figur ist die Reise von der Lüge zur Wahrheit.</p>
+<p>Und: Figuren werden nicht durch Beschreibung lebendig, sondern durch <strong>Entscheidungen unter Druck</strong>. Charakter ist, was jemand tut, wenn es etwas kostet.</p>`,
+      idea:"Wollen treibt die Handlung. Brauchen treibt die Bedeutung. Die Kluft dazwischen ist deine Figur.",
+      exercise:{ intro:"Erschaffe eine Figur über ihren inneren Widerspruch. (In der Werkstatt kannst du sie mit der Figuren-Schmiede voll ausbauen.)",
+        fields:[
+          {k:"will", label:"Was will sie — und sagt es laut?", hint:"Das äußere Ziel.", rows:2},
+          {k:"braucht", label:"Was braucht sie wirklich — und weiß es nicht?", hint:"Die innere Wahrheit.", rows:2},
+          {k:"luege", label:"Welche Lüge über sich selbst glaubt sie?", hint:"Woher kommt sie?", rows:2}
+        ]} },
+    { id:"m6", code:"06", title:"Thema: worum es wirklich geht", sub:"Die Handlung ist nicht die Bedeutung",
+      learn:`<p>Die <b>Handlung</b> ist, was passiert. Das <b>Thema</b> ist, worum es <em>wirklich</em> geht. <em>Der Pate</em> handelt von der Mafia — aber es geht um Familie und darum, wie Macht die Seele auffrisst.</p>
+<p>Ein Thema ist selten eine fertige Aussage, öfter eine <strong>offene Frage</strong>, die die Geschichte ehrlich verhandelt: „Was sind wir bereit zu opfern für die, die wir lieben?" John Truby nennt das das <em>moralische Argument</em>: Deine Figuren verkörpern verschiedene Antworten auf diese Frage — und die Geschichte <em>beweist</em> eine davon durch Konsequenzen, nicht durch eine Predigt.</p>
+<p>Zeig dein Thema durch die <b>Struktur</b> — wer gewinnt, wer verliert, wer sich verändert — nicht durch eine Figur, die die Moral laut ausspricht. In dem Moment, in dem jemand die Botschaft erklärt, ist sie tot.</p>`,
+      idea:"Predige nie. Stell eine Frage, die dich selbst umtreibt — und lass die Geschichte sie ehrlich verhandeln.",
+      exercise:{ intro:"Das stärkste Thema ist eins, das dich persönlich nicht loslässt.",
+        fields:[
+          {k:"frage", label:"Welche Frage lässt dich im Leben nicht los?", hint:"Über Liebe, Angst, Gerechtigkeit, Zugehörigkeit… Formuliere sie als offene Frage.", rows:2},
+          {k:"antworten", label:"Nenne zwei gegensätzliche Antworten darauf.", hint:"Zwei Figuren, die je eine davon leben könnten.", rows:2}
+        ]} }
+  ]},
+  { id:"p4", rn:"IV", title:"Das Handwerk", sub:"Szene & Stimme", modules:[
+    { id:"m7", code:"07", title:"Die Szene: zeigen statt sagen", sub:"Vertrau dem Leser",
+      learn:`<p><em>„Show, don't tell"</em> heißt nicht „beschreibe alles". Es heißt: gib dem Leser die <strong>Beweise</strong> und vertrau ihm, das Urteil selbst zu fällen. Nicht „Sie war wütend", sondern: „Sie stellte die Tasse ab. Sehr leise."</p>
+<p>Vier Werkzeuge der Szene:</p>
+<ul>
+<li><b>Sinnliches Detail.</b> Ein konkretes, spezifisches Detail ist glaubwürdiger als zehn allgemeine.</li>
+<li><b>Subtext.</b> Menschen sagen selten, was sie meinen. Die Spannung liegt <em>zwischen</em> den Zeilen.</li>
+<li><b>Spät rein, früh raus.</b> Beginne eine Szene so spät wie möglich und verlasse sie, sobald ihr Kern erreicht ist.</li>
+<li><b>Wert-Wechsel.</b> Jede Szene muss etwas verändern — von + nach −, oder umgekehrt. Ändert sich nichts, streiche sie.</li>
+</ul>
+<p>Das Detail, das du <em>weglässt</em>, macht das eine, das du zeigst, unvergesslich.</p>`,
+      idea:"Vertrau dem Leser. Gib ihm die Beweise, nicht das Urteil.",
+      exercise:{ intro:`Übersetze ein Gefühl vom „Sagen" ins „Zeigen".`,
+        fields:[
+          {k:"sagen", label:"Die sagende Version", hint:`z. B. „Er war einsam." — schreib deine eigene.`, rows:1},
+          {k:"zeigen", label:"Jetzt als Szene — nur Handlung und Detail, ohne das Gefühl zu benennen.", hint:"Was tut er? Was sehen, hören, riechen wir?", rows:4}
+        ]} },
+    { id:"m8", code:"08", title:"Deine Stimme", sub:"Der Fingerabdruck deiner Aufmerksamkeit",
+      learn:`<p>Stil ist keine Dekoration. Stil ist <strong>dein Blick auf die Welt</strong>, sichtbar gemacht in Sprache. Deine Stimme entsteht aus vier Dingen:</p>
+<ul>
+<li><b>Was du bemerkst.</b> Jeder Mensch sieht andere Dinge zuerst. Deine Aufmerksamkeit ist einzigartig.</li>
+<li><b>Rhythmus.</b> Kurze Sätze schlagen. Lange, verschachtelte Sätze dagegen, die sich Zeit nehmen und den Gedanken mäandern lassen, atmen ganz anders.</li>
+<li><b>Deine Obsessionen.</b> Die Themen, zu denen du immer wieder zurückkehrst.</li>
+<li><b>Deine Wahrheiten.</b> Die Sätze, die du auszusprechen wagst, auch wenn sie unbequem sind.</li>
+</ul>
+<p>Man findet seine Stimme nicht durch Suchen, sondern durch <strong>Menge</strong>: viel schreiben, bewusst die eigenen Held:innen imitieren — und in der <em>Lücke</em> zwischen dem, was du kopieren wolltest, und dem, was tatsächlich herauskam, dort lebt deine Stimme.</p>`,
+      idea:"Deine Stimme ist kein Stil, den du wählst. Du findest sie, indem du ehrlicher wirst — nicht kunstvoller.",
+      exercise:{ intro:"Sammle das Rohmaterial deiner Stimme.",
+        fields:[
+          {k:"obsess", label:"Drei Dinge, zu denen deine Gedanken immer zurückkehren.", hint:"Bilder, Fragen, Orte, Menschen.", rows:2},
+          {k:"wahrheit", label:"Ein Satz, den du für wahr hältst, aber selten laut sagst.", hint:"Trau dich.", rows:2}
+        ]} }
+  ]},
+  { id:"p5", rn:"V", title:"Die Kunst", sub:"Sehen, gestalten — und wie noch kein anderer", modules:[
+    { id:"m9", code:"09", title:"Wie Kunst gemacht wird", sub:"Gestaltete Aufmerksamkeit",
+      learn:`<p>Malerei, Musik, Film, Prosa — alle Kunstformen teilen dieselben Grundprinzipien der <strong>Gestaltung</strong>. Wenn du sie in einer Form verstehst, verstehst du sie in allen:</p>
+<ul>
+<li><b>Kontrast schafft Bedeutung.</b> Licht braucht Dunkel, Lärm braucht Stille, Freude braucht das Wissen um Verlust. Ohne Kontrast keine Wahrnehmung.</li>
+<li><b>Rhythmus & Wiederholung.</b> Muster erzeugen Erwartung — und Erwartung erlaubt Überraschung. Ein Motiv, das wiederkehrt und sich wandelt (in der Musik ein Leitmotiv, in der Prosa ein wiederkehrendes Bild), verwebt ein ganzes Werk.</li>
+<li><b>Komposition & Fokus.</b> Kunst ist <em>Auswahl</em>. Was rückst du in den Vordergrund? Was lässt du weg? Der Ausschnitt entscheidet, worauf das Auge fällt.</li>
+<li><b>Form folgt Gefühl.</b> Die Form selbst trägt Bedeutung — eine zerbrochene Struktur für eine zerbrochene Figur, eine ruhige, lange Einstellung für einen Moment der Gnade.</li>
+</ul>
+<p>Im Grunde tut alle Kunst dasselbe: sie <strong>lenkt Aufmerksamkeit durch die Zeit</strong> und erzeugt durch Auswahl, Kontrast und Rhythmus ein Gefühl.</p>`,
+      idea:"Kunst ist gestaltete Aufmerksamkeit. Die Künstlerin entscheidet, was du wann siehst, fühlst und erwartest — und was nicht.",
+      exercise:{ intro:"Finde dasselbe Prinzip in drei Kunstformen wieder. So lernst du zu sehen, wie Kunst gebaut ist.",
+        fields:[
+          {k:"prinzip", label:"Wähle ein Prinzip.", hint:"Kontrast, Rhythmus oder Fokus.", rows:1},
+          {k:"lied", label:"Wo taucht es in einem Lied auf, das du liebst?", hint:"", rows:1},
+          {k:"bild", label:"Wo in einem Bild oder Film?", hint:"", rows:1},
+          {k:"text", label:"Wo in einer Geschichte?", hint:"", rows:1}
+        ]} },
+    { id:"m10", code:"10", title:"Wie noch kein anderer", sub:"Die Formel der Unverwechselbarkeit",
+      learn:`<p>„Originalität" ist ein Missverständnis. Nichts kommt aus dem Nichts — jede:r Künstler:in baut aus dem, was vorher war. <em>Everything is a remix.</em> Das Neue entsteht nicht, indem du Einflüsse <em>vermeidest</em>, sondern indem du sie <strong>einzigartig kombinierst</strong>. Deine Formel für „wie noch kein anderer":</p>
+<ul>
+<li><b>Kreuze, was sich sonst nie trifft.</b> Nimm zwei, drei Welten, die du liebst und die niemand zusammen denkt. Diese Kombination gab es so noch nie — <em>das</em> ist deine Nische.</li>
+<li><b>Erhöhe das Spezifische.</b> Das Allgemeine ist generisch. Das Spezifische ist zugleich einzigartig <em>und</em> universell. Je persönlicher, desto origineller.</li>
+<li><b>Subvertiere mit Absicht.</b> Kenne die Erwartung deines Genres so genau, dass du weißt, <em>wann</em> du sie brechen kannst — damit es etwas bedeutet.</li>
+<li><b>Erzähle, was nur du erzählen kannst.</b> Deine Wunde, deine Obsessionen, deine seltsame Wahrheit. Niemand hat deinen exakten Blick.</li>
+</ul>
+<p>Deine Unverwechselbarkeit ist keine Technik. Sie ist <strong>Mut zur Ehrlichkeit</strong> — verbunden mit Handwerk, das es so baut, dass es ankommt.</p>`,
+      idea:`„Wie noch kein anderer" ist keine Suche nach dem Nie-Dagewesenen. Es ist die Erlaubnis, ganz du zu sein — und das Handwerk, es tragfähig zu machen.`,
+      exercise:{ intro:"Finde deine Kreuzung — den Ort, an dem nur du stehst.",
+        fields:[
+          {k:"welten", label:"Drei Welten oder Einflüsse, die du liebst.", hint:"Genres, Orte, Fächer, Obsessionen.", rows:2},
+          {k:"kreuzung", label:"Welche zwei davon hat noch nie jemand ernsthaft gekreuzt?", hint:"", rows:1},
+          {k:"funke", label:"Die Geschichte, die nur an dieser Kreuzung entstehen kann — in einem Satz.", hint:"Dein Funke.", rows:2}
+        ]} }
+  ]}
+];
+
+const MODULES = PHASES.flatMap(p => p.modules.map(m => ({...m, phase:p})));
+const moduleById = id => MODULES.find(m => m.id === id);
+
+const LEVELS = [
+  {n:"Lehrling", xp:0}, {n:"Beobachter:in", xp:150}, {n:"Erzähler:in", xp:400},
+  {n:"Gestalter:in", xp:750}, {n:"Stimme", xp:1150}, {n:"Meister:in der Kreuzung", xp:1650}
+];
+
+const DAILY = [
+  "Beschreibe einen Raum ausschließlich über das, was fehlt.",
+  "Zwei Figuren streiten — aber keine sagt, worum es wirklich geht. Schreib die Szene.",
+  "Erzähle einen ganzen Tag in genau sieben Sätzen.",
+  "Ein Gegenstand überlebt seinen Besitzer. Erzähle aus seiner Sicht.",
+  "Schreib den letzten Satz zuerst. Dann die Geschichte dorthin.",
+  "Eine Figur bekommt endlich, was sie will — und merkt, dass es das Falsche war.",
+  "Beschreibe eine Farbe für jemanden, der noch nie gesehen hat.",
+  "Zwei Fremde, ein Regenschirm, ein Geheimnis. Los.",
+  "Schreib eine Erinnerung, die nie wirklich passiert ist.",
+  "Ein Anruf um drei Uhr nachts. Nur die eine Seite des Gesprächs.",
+  "Beschreibe Stille so, dass man sie hört.",
+  "Eine Lüge, erzählt aus Liebe. Zeig sie in einer Szene.",
+  `Die Wendung zuerst: „Und dann bemerkte sie, dass sie selbst gemeint war." Baue davor.`,
+  "Ein Ort, an dem du als Kind warst — mit den Augen von heute.",
+  "Zwei Figuren, gleicher Wunsch, unvereinbar. Eine Seite muss verlieren.",
+  "Schreib eine Entschuldigung, die keine ist.",
+  `Beginne mit: „Niemand hatte ihr gesagt, dass…"`,
+  "Ein Alltagsgegenstand wird zur wichtigsten Sache der Welt. Warum?",
+  "Beschreibe ein Gesicht nur über seine Bewegungen, nie über Adjektive.",
+  "Eine Figur wartet. Mach das Warten unerträglich spannend.",
+  "Erzähle eine Trennung — nur über das, was gepackt wird.",
+  "Schreib den Moment, bevor alles kippt. Halte an, kurz davor.",
+  "Ein Geräusch, das eine ganze Vergangenheit öffnet.",
+  "Zwei Wahrheiten und eine Lüge — als Szene, nicht als Liste.",
+  "Beschreibe Hoffnung, ohne das Wort zu benutzen.",
+  "Eine Figur tut das Gegenteil dessen, was sie fühlt. Zeig beides gleichzeitig.",
+  "Schreib das Ende einer Freundschaft in einem einzigen Blick.",
+  "Ein Brief, der nie abgeschickt wurde. Was steht darin?"
+];
+
+const CROSSER = {
+  figur:["ein alternder Leuchtturmwärter","eine Kartografin ohne Heimat","ein Kind, das Farben hört","ein Roboter, der träumen lernt","eine Diebin der Erinnerungen","ein Totengräber mit gutem Humor","eine Astronautin auf dem Rückweg","ein Uhrmacher, der die Zeit hasst","eine Übersetzerin für Aussterbendes","ein Junge, der Stürme sammelt","eine Richterin, die nie schläft","ein blinder Fotograf"],
+  begehren:["will einen einzigen Fehler ungeschehen machen","sucht jemanden, den es nie gegeben hat","will endlich gehört werden","will vergessen können","sucht den letzten Beweis, dass Liebe bleibt","will nach Hause — aber es steht nicht mehr","will einmal wirklich gesehen werden","will die Schuld eines anderen tragen"],
+  welt:["in einer Stadt, die jede Nacht umzieht","am Rand eines Krieges, den niemand erklärt","in einem Winter, der nicht enden will","auf einem Markt, wo man Jahre kauft","in einem Dorf, das sich an nichts erinnert","in einer Bibliothek der ungeschriebenen Bücher","an einer Küste, die langsam verschwindet","in einem Zug ohne letzten Halt"],
+  hindernis:["aber die Zeit läuft rückwärts","aber niemand außer ihr sieht es","aber der Preis ist ein Name","aber die Wahrheit würde alles zerstören","aber das Gesuchte will nicht gefunden werden","aber jeder Schritt kostet eine Erinnerung","aber der Einzige, der helfen kann, ist der Feind","aber sie hat es längst selbst versteckt"],
+  wendung:["Die Wendung: der Feind hat recht.","Die Wendung: das Gesuchte war nie verloren.","Die Wendung: der Erzähler lügt.","Die Wendung: die Rettung ist der Anfang des Verlusts.","Die Wendung: es gab nie eine Wahl.","Die Wendung: sie war die ganze Zeit die andere.","Die Wendung: das Opfer war umsonst — und trotzdem richtig.","Die Wendung: die Tür war nie verschlossen."],
+  ton:["Ton: zärtlich und grausam","Ton: komisch, bis es weh tut","Ton: still wie Schnee","Ton: fiebrig und schnell","Ton: nüchtern, mit einem Riss","Ton: märchenhaft, mit Zähnen","Ton: melancholisch und warm","Ton: kühl, präzise, dann ein Bruch"]
+};
+
+const CIRCLE_STEPS = [
+  {n:1, t:"Du", g:"eine Figur in ihrer gewohnten Welt"},
+  {n:2, t:"Brauchst", g:"etwas fehlt, ein Verlangen erwacht"},
+  {n:3, t:"Gehst", g:"sie tritt über die Schwelle in eine neue Welt"},
+  {n:4, t:"Suchst", g:"sie passt sich an, kämpft, lernt"},
+  {n:5, t:"Findest", g:"sie bekommt, was sie wollte"},
+  {n:6, t:"Nimmst", g:"aber es hat einen hohen Preis"},
+  {n:7, t:"Kehrst zurück", g:"zurück in die vertraute Welt"},
+  {n:8, t:"Gewandelt", g:"verändert durch alles, was war"}
+];
+
+const CHECKS = [
+  {k:"will", b:"Will die Figur etwas Konkretes?", s:"Ein greifbares Ziel in genau dieser Szene."},
+  {k:"stake", b:"Steht etwas auf dem Spiel?", s:"Was verliert sie, wenn sie scheitert?"},
+  {k:"sub", b:"Gibt es Subtext?", s:"Sagen die Figuren etwas anderes, als sie meinen?"},
+  {k:"change", b:"Ändert sich ein Wert?", s:"Vom Anfang zum Ende: + nach − oder umgekehrt."},
+  {k:"late", b:"Spät rein, früh raus?", s:"Beginnt sie so spät wie möglich, endet sie früh?"},
+  {k:"detail", b:"Ein konkretes sinnliches Detail?", s:"Etwas Spezifisches, das man sieht, hört, riecht."}
+];
+
+const BADGES = [
+  {k:"firstEx", icon:"spark", t:"Erster Funke", d:"Erste Übung erledigt", test:s=>completedCount(s)>=1},
+  {k:"phase1", icon:"book", t:"Das Fundament", d:"Phase I abgeschlossen", test:s=>phaseDone(s,"p1")},
+  {k:"forge", icon:"user", t:"Figurenschmied:in", d:"Eine Figur geschmiedet", test:s=>s.flags.forge},
+  {k:"circle", icon:"circle", t:"Die Reise", d:"Einen Story Circle gefüllt", test:s=>s.flags.circle},
+  {k:"streak7", icon:"flame", t:"Sieben Flammen", d:"7 Tage in Folge geübt", test:s=>s.streak.count>=7},
+  {k:"half", icon:"chart", t:"Halbe Strecke", d:"5 Module abgeschlossen", test:s=>completedCount(s)>=5},
+  {k:"voice", icon:"mic", t:"Die Stimme", d:"Phase IV abgeschlossen", test:s=>phaseDone(s,"p4")},
+  {k:"all", icon:"trophy", t:"Erzähler:in", d:"Alle 10 Module abgeschlossen", test:s=>completedCount(s)>=10}
+];
+
+/* ---------- State ---------- */
+const KEY = "atelier.v1";
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+function blankState(){ return { xp:0, done:{}, answers:{}, daily:{}, notebook:[], streak:{count:0,last:""}, flags:{}, theme:"auto", view:{name:"home"} }; }
+let S = load();
+function load(){ try{ const r=JSON.parse(localStorage.getItem(KEY)); if(r&&typeof r==="object") return Object.assign(blankState(), r);}catch(e){} return blankState(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function dailyIndex(){ const di=new Date(); return Math.floor((di - new Date(di.getFullYear(),0,0))/86400000) % DAILY.length; }
+const completedCount = s => Object.keys(s.done).length;
+const phaseDone = (s,pid) => { const p=PHASES.find(x=>x.id===pid); return p && p.modules.every(m=>s.done[m.id]); };
+function levelInfo(xp){ let idx=0; for(let i=0;i<LEVELS.length;i++){ if(xp>=LEVELS[i].xp) idx=i; } const cur=LEVELS[idx], next=LEVELS[idx+1]; const p = next? Math.round(((xp-cur.xp)/(next.xp-cur.xp))*100):100; return {idx, name:cur.n, level:idx+1, pct:p, next}; }
+
+/* ---------- Progress mechanics ---------- */
+function addXp(n){ S.xp += n; save(); }
+function touchStreak(){
+  const t = todayStr();
+  if(S.streak.last === t) return;
+  const y = new Date(); y.setDate(y.getDate()-1);
+  const ystr = y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+  S.streak.count = (S.streak.last === ystr) ? S.streak.count+1 : 1;
+  S.streak.last = t; save();
+}
+function toast(msg, xp){
+  const el = document.getElementById("toast");
+  el.innerHTML = msg + (xp? ' <span class="xp">+'+xp+' XP</span>':"");
+  el.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("show"), 2600);
+}
+
+/* ---------- Notebook ---------- */
+let _nid = Date.now();
+function addNote(src, title, body){
+  if(!body || !body.trim()) return;
+  S.notebook.unshift({ id:(_nid++), date:todayStr(), src, title, body:body.trim() });
+  save();
+}
+
+/* ---------- Icons ---------- */
+const IC = {
+  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16a1 1 0 0 0 1 1h15V3H5a1 1 0 0 0-1 1Z"/><path d="M8 3v18"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+  circle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M21 12h-4"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 3-1 4-1 6a3 3 0 0 0 6 0c0-1 0-2-1-3 2 1 4 4 4 8a8 8 0 1 1-16 0c0-3 2-5 3-7 1 2 2 2 3 1 1-1 1-3-1-5Z"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v4a6 6 0 0 1-12 0Z"/><path d="M6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3M9 20h6M12 14v6"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 14 8-14 8Z"/></svg>',
+  arrowR:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  arrowL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  dice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg>'
+};
+
+const esc = s => (s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rand = arr => arr[Math.floor(Math.random()*arr.length)];
+
+/* ---------- Rendering ---------- */
+const main = document.getElementById("main");
+
+function renderHUD(){
+  const li = levelInfo(S.xp);
+  document.getElementById("ring").style.setProperty("--p", li.pct);
+  document.getElementById("ring-lvl").textContent = li.level;
+  document.getElementById("level-name").textContent = li.name;
+  document.getElementById("level-xp").textContent = S.xp + " XP";
+  document.getElementById("streak-n").textContent = S.streak.count;
+  const st = document.getElementById("streak");
+  st.classList.toggle("hot", S.streak.count>=2);
+  const cc = completedCount(S);
+  document.getElementById("path-count").textContent = cc + "/10";
+}
+
+function renderPathNav(){
+  const cur = S.view.name==="module" ? S.view.id : null;
+  let h = "";
+  PHASES.forEach(p=>{
+    h += '<div class="path-phase"><div class="phase-label"><span class="rn">'+p.rn+'</span><span class="pt">'+esc(p.title)+'</span></div>';
+    p.modules.forEach(m=>{
+      const done = S.done[m.id] ? " done":"";
+      const active = m.id===cur ? " active":"";
+      h += '<button class="mod-link'+done+active+'" data-open-module="'+m.id+'"><span class="mod-dot"></span><span>'+esc(m.title)+'</span><span class="mc">'+m.code+'</span></button>';
+    });
+    h += "</div>";
+  });
+  document.getElementById("path-nav").innerHTML = h;
+  document.querySelectorAll(".nav-item").forEach(b=>{
+    b.classList.toggle("active", b.dataset.nav===S.view.name);
+  });
+}
+
+/* ----- Views ----- */
+function viewHome(){
+  const li = levelInfo(S.xp);
+  const cc = completedCount(S);
+  const nextMod = MODULES.find(m=>!S.done[m.id]) || MODULES[MODULES.length-1];
+  const dayIdx = dailyIndex();
+  const dailyDone = S.daily[todayStr()];
+  return `
+  <div class="view">
+    <section class="hero">
+      <canvas id="ember-canvas" aria-hidden="true"></canvas>
+      <div class="hero-in">
+        <span class="eyebrow">Ein interaktives Lernsystem</span>
+        <h1>Die Kunst, Geschichten zu&nbsp;erzählen.</h1>
+        <p class="lede">Lerne, wie Kunst gemacht wird, wie Geschichten wirken — und wie du erzählst, <em>wie noch kein anderer.</em></p>
+        <div class="origin">
+          <span class="eyebrow">Der Ursprung · deine Notiz</span>
+          <p>„die Kunstform lernen · sehen, wie Kunst gemacht wird · wie Geschichten erzählt werden · und wie ich Geschichten erzählen kann, wie noch kein anderer."</p>
+        </div>
+        <div class="hero-cta">
+          <button class="btn btn-primary" data-open-module="${nextMod.id}">${IC.play} ${cc===0?"Beginnen":"Weiterlernen"} — Modul ${nextMod.code}</button>
+          <button class="btn btn-ghost" data-nav="werkstatt">In die Werkstatt</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-title"><h2>Heute</h2></div>
+    <div class="grid cols-2">
+      <div class="card">
+        <span class="eyebrow">Tägliche Übung</span>
+        <h3>Der Funke des Tages</h3>
+        <p style="font-family:var(--serif);font-size:1.1rem;font-style:italic;color:var(--ink);margin:10px 0 4px">„${esc(DAILY[dayIdx])}"</p>
+        <div style="margin-top:14px">${ dailyDone
+          ? '<span class="saved-tag show">'+IC.check+' Heute erledigt — komm morgen wieder.</span>'
+          : '<button class="btn btn-primary btn-sm" data-nav="daily">'+IC.pen+' Jetzt schreiben</button>' }</div>
+      </div>
+      <div class="card tap" data-open-module="${nextMod.id}">
+        <span class="eyebrow">Dein nächster Schritt · Phase ${nextMod.phase.rn}</span>
+        <h3>${esc(nextMod.title)}</h3>
+        <p>${esc(nextMod.sub)}</p>
+        <div style="margin-top:16px" class="pbar"><i style="width:${(cc/10*100)}%"></i></div>
+        <p class="mono" style="font-size:.72rem;color:var(--faint);margin-top:8px">${cc} von 10 Modulen abgeschlossen</p>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="eyebrow">Fünf Phasen</span><h2>Der Lernpfad</h2></div>
+    <p class="section-sub">Zehn Module, aufeinander aufbauend — vom ersten Warum bis zu deiner unverwechselbaren Stimme.</p>
+    <div class="grid cols-3">
+      ${PHASES.map(p=>{
+        const dn = p.modules.filter(m=>S.done[m.id]).length;
+        return `<div class="card tap" data-open-module="${p.modules[0].id}">
+          <span class="eyebrow">Phase ${p.rn}</span>
+          <h3>${esc(p.title)}</h3>
+          <p>${esc(p.sub)}</p>
+          <p class="mono" style="font-size:.7rem;color:${dn===p.modules.length?'var(--moon)':'var(--faint)'};margin-top:12px">${dn}/${p.modules.length} · ${p.modules.map(m=>m.code).join(" · ")}</p>
+        </div>`;
+      }).join("")}
+    </div>
+
+    ${footer()}
+  </div>`;
+}
+
+function footer(){
+  return `<footer class="footer"><div class="row">
+    <div>
+      <p><b style="font-family:var(--serif);color:var(--ink)">ATELIER</b> — gebaut aus deiner Notiz über das Erlernen der Erzählkunst.</p>
+      <p>Dein Fortschritt und alles, was du schreibst, bleibt <b>nur hier in deinem Browser</b>. Nichts wird hochgeladen.</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" data-action="export">${IC.download} Notizbuch sichern</button>
+  </div></footer>`;
+}
+
+function fieldHTML(mid, f){
+  const val = esc((S.answers[mid]&&S.answers[mid][f.k]) || "");
+  const tag = (f.rows&&f.rows>1)
+    ? `<textarea data-ex="${mid}:${f.k}" rows="${f.rows}" placeholder="…">${val}</textarea>`
+    : `<input type="text" data-ex="${mid}:${f.k}" placeholder="…" value="${val}">`;
+  return `<div class="field"><label>${esc(f.label)}${f.hint?`<span class="hint">${esc(f.hint)}</span>`:""}</label>${tag}</div>`;
+}
+
+function viewModule(id){
+  const m = moduleById(id); if(!m) return viewHome();
+  const idx = MODULES.findIndex(x=>x.id===id);
+  const prev = MODULES[idx-1], next = MODULES[idx+1];
+  const done = S.done[id];
+  return `
+  <div class="view view-narrow">
+    <div class="mod-header">
+      <span class="phase-tag">Phase ${m.phase.rn} · ${esc(m.phase.title)} · Modul ${m.code}</span>
+      <h1>${esc(m.title)}</h1>
+      <p class="sub">${esc(m.sub)}</p>
+    </div>
+
+    <div class="reader">${m.learn}</div>
+
+    <div class="pull"><span class="eyebrow">Merksatz</span><p>${esc(m.idea)}</p></div>
+
+    <div class="exercise">
+      <div class="exercise-head">
+        <span class="badge">${IC.pen}</span>
+        <div><h3>Übung</h3><p>${esc(m.exercise.intro)}</p></div>
+      </div>
+      <div class="exercise-body">
+        ${m.exercise.fields.map(f=>fieldHTML(id,f)).join("")}
+      </div>
+      <div class="exercise-foot">
+        <button class="btn btn-primary btn-sm" data-complete="${id}">${IC.check} ${done?"Gespeichert — erneut sichern":"Speichern & erledigt"}</button>
+        <span class="saved-tag ${done?'show':''}" id="saved-${id}">${IC.check} In dein Notizbuch übernommen ${done?"· +100 XP erhalten":""}</span>
+      </div>
+    </div>
+
+    <div class="mod-nav">
+      ${prev?`<button class="btn btn-ghost btn-sm" data-open-module="${prev.id}">${IC.arrowL} ${esc(prev.title)}</button>`:'<span></span>'}
+      ${next?`<button class="btn btn-ghost btn-sm" data-open-module="${next.id}">${esc(next.title)} ${IC.arrowR}</button>`:`<button class="btn btn-ghost btn-sm" data-nav="fortschritt">Dein Fortschritt ${IC.arrowR}</button>`}
+    </div>
+    ${footer()}
+  </div>`;
+}
+
+function viewDaily(){
+  const di = new Date(); const dayIdx = Math.floor((di - new Date(di.getFullYear(),0,0)) / 86400000) % DAILY.length;
+  const t = todayStr();
+  const doneToday = S.daily[t];
+  const val = esc((S.answers["daily"]&&S.answers["daily"][t]) || "");
+  return `<div class="view view-narrow">
+    <div class="mod-header"><span class="phase-tag">Tägliche Übung</span><h1>Der Funke des Tages</h1><p class="sub">Ein kleiner Muskel, jeden Tag. So entsteht eine Stimme.</p></div>
+    <div class="pull"><span class="eyebrow">Heute</span><p>${esc(DAILY[dayIdx])}</p></div>
+    <div class="exercise">
+      <div class="exercise-body">
+        <div class="field"><label>Schreib los — fünf Minuten genügen.</label><textarea data-ex="daily:${t}" rows="9" placeholder="Ohne Anspruch. Ohne Löschen. Einfach dem Funken folgen…">${val}</textarea></div>
+      </div>
+      <div class="exercise-foot">
+        <button class="btn btn-primary btn-sm" data-daily-save="${t}">${IC.check} ${doneToday?"Gespeichert":"Fertig für heute"}</button>
+        <span class="saved-tag ${doneToday?'show':''}" id="saved-daily">${IC.check} Erledigt — Serie läuft.</span>
+      </div>
+    </div>
+    ${footer()}
+  </div>`;
+}
+
+/* ----- Werkstatt ----- */
+let crosserState = null;
+let crosserLocks = {};
+function rollCrosser(){
+  crosserState = crosserState || {};
+  Object.keys(CROSSER).forEach(k=>{ if(!crosserLocks[k] || !crosserState[k]) crosserState[k]=rand(CROSSER[k]); });
+}
+function crosserSeed(){
+  const c = crosserState;
+  return `${cap(c.figur)}, ${c.begehren} — ${c.hindernis}, ${c.welt}. ${c.wendung} ${c.ton}.`;
+}
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+
+function viewWerkstatt(){
+  if(!crosserState) rollCrosser();
+  return `<div class="view">
+    <div class="mod-header"><span class="phase-tag">Die Werkstatt</span><h1>Werkzeuge für Erzähler:innen</h1><p class="sub">Kein Lesen — hier wird gebaut. Alles, was du erzeugst, kannst du ins Notizbuch legen.</p></div>
+
+    <!-- Ideen-Kreuzung -->
+    <div class="tool">
+      <div class="tool-head">
+        <h3><span class="ti">${IC.dice}</span>Ideen-Kreuzung</h3>
+        <p>Nichts entsteht aus dem Nichts — Neues entsteht aus ungewohnter <em>Kombination</em>. Würfle einen Funken. Sperre, was dir gefällt (<span class="mono">Schloss</span>), und würfle den Rest neu.</p>
+      </div>
+      <div class="tool-body">
+        <div class="spark" id="spark-rows">${crosserRows()}</div>
+        <div class="spark-seed" id="spark-seed">${esc(crosserSeed())}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-primary btn-sm" data-action="crosser-roll">${IC.dice} Neuer Funke</button>
+          <button class="btn btn-ghost btn-sm" data-action="crosser-save">${IC.save} In Notizbuch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Figuren-Schmiede -->
+    <div class="tool">
+      <div class="tool-head">
+        <h3><span class="ti">${IC.user}</span>Figuren-Schmiede</h3>
+        <p>Bau eine Figur aus ihrem inneren Widerspruch: was sie <em>will</em>, was sie <em>braucht</em>, und die Lüge dazwischen. Daraus schmiedet sich ihr Bogen.</p>
+      </div>
+      <div class="tool-body">
+        <div class="exercise-body" style="padding:0;grid-template-columns:1fr 1fr;display:grid;gap:14px">
+          <div class="field"><label>Name</label><input type="text" id="fg-name" placeholder="Wer ist das?"></div>
+          <div class="field"><label>Ein widersprüchliches Detail</label><input type="text" id="fg-detail" placeholder="z. B. sanft, aber nachtragend"></div>
+          <div class="field"><label>Wollen <span class="hint">das äußere Ziel</span></label><input type="text" id="fg-want" placeholder="Was sie laut sagt…"></div>
+          <div class="field"><label>Brauchen <span class="hint">die innere Wahrheit</span></label><input type="text" id="fg-need" placeholder="Was sie nicht sieht…"></div>
+          <div class="field"><label>Die Lüge <span class="hint">die sie über sich glaubt</span></label><input type="text" id="fg-lie" placeholder="„Ich bin nur wertvoll, wenn…"></div>
+          <div class="field"><label>Die Wunde <span class="hint">woher die Lüge kommt</span></label><input type="text" id="fg-ghost" placeholder="Was ist ihr geschehen?"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-primary btn-sm" data-action="forge">${IC.user} Bogen schmieden</button>
+        </div>
+        <div id="forge-out"></div>
+      </div>
+    </div>
+
+    <!-- Story Circle -->
+    <div class="tool">
+      <div class="tool-head">
+        <h3><span class="ti">${IC.circle}</span>Der Story Circle</h3>
+        <p>Dan Harmons acht Schritte. Schick eine eigene Geschichte durch den Kreis — fülle jeden Schritt, und sieh, wie die Reise Gestalt annimmt.</p>
+      </div>
+      <div class="tool-body">
+        <div class="circle-wrap">
+          <svg class="circle-svg" id="circle-svg" viewBox="0 0 200 200">${circleNodes()}</svg>
+          <div class="circle-steps">${circleSteps()}</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+          <button class="btn btn-primary btn-sm" data-action="circle-save">${IC.save} In Notizbuch</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Szenen-Check -->
+    <div class="tool">
+      <div class="tool-head">
+        <h3><span class="ti">${IC.check}</span>Szenen-Check</h3>
+        <p>Trag eine Szene ein, die du planst — dann prüfe sie gegen die sechs Fragen, die fast jede Szene besser machen.</p>
+      </div>
+      <div class="tool-body">
+        <div class="field"><label>Deine Szene in einem Satz</label><input type="text" id="scene-idea" placeholder="Wer will was von wem — und was steht im Weg?"></div>
+        <div class="check-list" id="check-list">${CHECKS.map(c=>`
+          <div class="check-item" data-check="${c.k}">
+            <span class="check-box">${IC.check}</span>
+            <span class="ct"><b>${esc(c.b)}</b><span>${esc(c.s)}</span></span>
+          </div>`).join("")}</div>
+        <div class="check-score" id="check-score">Noch keine Frage bestätigt.</div>
+      </div>
+    </div>
+    ${footer()}
+  </div>`;
+}
+function crosserRows(){
+  const labels={figur:"Figur",begehren:"Begehren",welt:"Welt",hindernis:"Aber",wendung:"Wendung",ton:"Ton"};
+  return Object.keys(CROSSER).map(k=>`
+    <div class="spark-row">
+      <span class="k">${labels[k]}</span>
+      <span class="v">${esc((k==="wendung"||k==="ton")? crosserState[k] : (k==="figur"?cap(crosserState[k]):crosserState[k]))}</span>
+      <button class="spark-lock ${crosserLocks[k]?'on':''}" data-lock="${k}" title="sperren">${IC.lock}</button>
+    </div>`).join("");
+}
+function circleNodes(){
+  const cx=100,cy=100,r=74;
+  return CIRCLE_STEPS.map((s,i)=>{
+    const ang = (-90 + i*45) * Math.PI/180;
+    const x = cx + r*Math.cos(ang), y = cy + r*Math.sin(ang);
+    const filled = (S.answers["circle"]&&S.answers["circle"]["c"+s.n]&&S.answers["circle"]["c"+s.n].trim())?" filled":"";
+    return `<g class="circle-node${filled}" data-cnode="${s.n}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="15"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s.n}</text></g>`;
+  }).join("") + `<circle cx="100" cy="100" r="74" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>`;
+}
+function circleSteps(){
+  return CIRCLE_STEPS.map(s=>{
+    const val = esc((S.answers["circle"]&&S.answers["circle"]["c"+s.n])||"");
+    return `<div class="cstep"><label><span class="n">${s.n}</span> ${esc(s.t)} <span class="g">— ${esc(s.g)}</span></label><input type="text" data-ex="circle:c${s.n}" placeholder="Was passiert hier in deiner Geschichte?" value="${val}"></div>`;
+  }).join("");
+}
+
+/* ----- Notizbuch ----- */
+function viewNotebook(){
+  const entries = S.notebook;
+  return `<div class="view view-narrow">
+    <div class="mod-header"><span class="phase-tag">Notizbuch</span><h1>Alles, was du geschrieben hast</h1><p class="sub">Deine Übungen, Funken und Figuren an einem Ort. Nur in deinem Browser gespeichert.</p></div>
+    <div class="exercise" style="margin-top:22px">
+      <div class="exercise-body">
+        <div class="field"><label>Freier Eintrag</label><textarea id="free-note" rows="4" placeholder="Ein Gedanke, eine Zeile, eine Idee für später…"></textarea></div>
+      </div>
+      <div class="exercise-foot">
+        <button class="btn btn-primary btn-sm" data-action="add-note">${IC.pen} Eintrag sichern</button>
+        <button class="btn btn-ghost btn-sm" data-action="export">${IC.download} Alles exportieren (.txt)</button>
+      </div>
+    </div>
+    <div style="margin-top:24px" id="note-list">
+      ${ entries.length ? entries.map(noteHTML).join("") : `<div class="note-empty">${IC.book}<p>Noch nichts hier. Erledige eine Übung oder würfle einen Funken — es landet automatisch hier.</p></div>` }
+    </div>
+    ${footer()}
+  </div>`;
+}
+function noteHTML(n){
+  return `<div class="note-entry">
+    <div class="ne-head"><span class="ne-src">${esc(n.src)}</span><span class="ne-date">${esc(n.date)}</span><button class="ne-del" data-del-note="${n.id}">löschen</button></div>
+    ${n.title?`<h4>${esc(n.title)}</h4>`:""}
+    <div class="ne-body">${esc(n.body)}</div>
+  </div>`;
+}
+
+/* ----- Fortschritt ----- */
+function viewFortschritt(){
+  const li = levelInfo(S.xp);
+  const cc = completedCount(S);
+  return `<div class="view">
+    <div class="mod-header"><span class="phase-tag">Fortschritt</span><h1>Deine Reise als Erzähler:in</h1><p class="sub">Kunst braucht Wiederholung. Hier siehst du, wie weit du schon gekommen bist.</p></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="num">${S.xp}</div><div class="lab">Erfahrung (XP)</div></div>
+      <div class="stat"><div class="num">${cc}<span style="font-size:1.4rem;color:var(--faint)">/10</span></div><div class="lab">Module</div></div>
+      <div class="stat"><div class="num">${S.streak.count}</div><div class="lab">Tage in Folge</div></div>
+    </div>
+
+    <div class="section-title"><h2>Ränge</h2></div>
+    <p class="section-sub">Vom Lehrling zur Meisterin der Kreuzung. ${li.next?`Noch <b>${li.next.xp - S.xp} XP</b> bis „${li.next.n}".`:"Du hast den höchsten Rang erreicht."}</p>
+    <div class="levels">
+      ${LEVELS.map((l,i)=>{
+        const on = i===li.idx, reached = S.xp>=l.xp;
+        return `<div class="lvl-row ${on?'on':''} ${reached?'':'locked'}"><span class="ln">${i+1}</span><span class="lt">${esc(l.n)}</span><span class="lx">${l.xp} XP${on?' · hier':''}</span></div>`;
+      }).join("")}
+    </div>
+
+    <div class="section-title"><h2>Abzeichen</h2></div>
+    <p class="section-sub">Meilensteine auf dem Weg. Manche verstecken sich in der Werkstatt.</p>
+    <div class="badges">
+      ${BADGES.map(b=>{
+        const got = b.test(S);
+        return `<div class="badge-item ${got?'':'locked'}"><span class="bi">${got?IC[b.icon]:IC.lock}</span><b>${esc(b.t)}</b><span>${esc(b.d)}</span></div>`;
+      }).join("")}
+    </div>
+    ${footer()}
+  </div>`;
+}
+
+/* ---------- Router ---------- */
+function render(){
+  let html;
+  switch(S.view.name){
+    case "module": html = viewModule(S.view.id); break;
+    case "werkstatt": html = viewWerkstatt(); break;
+    case "notizbuch": html = viewNotebook(); break;
+    case "fortschritt": html = viewFortschritt(); break;
+    case "daily": html = viewDaily(); break;
+    default: html = viewHome();
+  }
+  main.innerHTML = html;
+  renderHUD(); renderPathNav();
+  window.scrollTo(0,0);
+  if(S.view.name==="home") startEmbers();
+  if(S.view.name==="werkstatt") bindCheckScore();
+}
+function go(name, id){ S.view = {name, id}; save(); closeMenu(); render(); }
+
+/* ---------- Ember canvas ---------- */
+let emberRAF=null;
+function startEmbers(){
+  const cv = document.getElementById("ember-canvas"); if(!cv) return;
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches){ return; }
+  const ctx = cv.getContext("2d");
+  let W,H,parts;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--ember").trim() || "#EBA23F";
+  function size(){ const r=cv.getBoundingClientRect(); W=cv.width=r.width*devicePixelRatio; H=cv.height=r.height*devicePixelRatio;
+    parts = Array.from({length:34}, ()=>newPart(true)); }
+  function newPart(any){ return { x:Math.random()*W, y:any?Math.random()*H:H+10, r:(Math.random()*2+.6)*devicePixelRatio, s:(Math.random()*.5+.2)*devicePixelRatio, a:Math.random()*.5+.15, drift:(Math.random()-.5)*.3 }; }
+  function frame(){
+    if(!document.body.contains(cv)){ return; }
+    ctx.clearRect(0,0,W,H);
+    parts.forEach(p=>{
+      p.y -= p.s; p.x += p.drift;
+      if(p.y < -10){ Object.assign(p, newPart(false)); }
+      ctx.globalAlpha = p.a; ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    emberRAF = requestAnimationFrame(frame);
+  }
+  cancelAnimationFrame(emberRAF); size(); frame();
+  window.addEventListener("resize", ()=>{ if(document.getElementById("ember-canvas")) size(); }, {once:true});
+}
+
+/* ---------- Interactions ---------- */
+function bindCheckScore(){ updateCheckScore(); }
+function updateCheckScore(){
+  const el = document.getElementById("check-score"); if(!el) return;
+  const on = document.querySelectorAll(".check-item.on").length;
+  const msgs = ["Noch keine Frage bestätigt.","Ein Anfang. Was steht auf dem Spiel?","Es nimmt Form an.","Solide Szene — die Hälfte sitzt.","Stark. Fast jede Ebene ist da.","Fast perfekt — eine fehlt noch.","Diese Szene trägt. Schreib sie."];
+  el.textContent = msgs[on] || msgs[msgs.length-1];
+}
+
+document.addEventListener("input", e=>{
+  const ex = e.target.getAttribute && e.target.getAttribute("data-ex");
+  if(ex){
+    const [mid,key] = ex.split(":");
+    S.answers[mid] = S.answers[mid] || {};
+    S.answers[mid][key] = e.target.value;
+    save();
+    if(mid==="circle"){ const node=document.querySelector('[data-cnode="'+key.slice(1)+'"]'); if(node) node.classList.toggle("filled", !!e.target.value.trim()); }
+  }
+});
+
+document.addEventListener("click", e=>{
+  const t = e.target.closest("[data-nav],[data-open-module],[data-complete],[data-daily-save],[data-action],[data-lock],[data-check],[data-cnode],[data-del-note]");
+  if(!t) return;
+
+  if(t.dataset.nav){ e.preventDefault();
+    if(t.dataset.nav==="daily") go("daily");
+    else go(t.dataset.nav);
+    return; }
+  if(t.dataset.openModule){ go("module", t.dataset.openModule); return; }
+
+  if(t.dataset.complete){
+    const id = t.dataset.complete; const m = moduleById(id);
+    const first = !S.done[id];
+    S.done[id] = true;
+    const body = m.exercise.fields.map(f=>{
+      const v=(S.answers[id]&&S.answers[id][f.k])||""; return v.trim()? "• "+f.label+"\n"+v.trim():""; }).filter(Boolean).join("\n\n");
+    addNote("Modul "+m.code, m.title, body || "(ohne Text erledigt)");
+    touchStreak();
+    if(first){ addXp(100); toast("Modul abgeschlossen — im Notizbuch gesichert.", 100); }
+    else { save(); toast("Aktualisiert und gesichert."); }
+    document.getElementById("saved-"+id)?.classList.add("show");
+    render();
+    return;
+  }
+
+  if(t.dataset.dailySave!==undefined && t.hasAttribute("data-daily-save")){
+    const day = t.dataset.dailySave;
+    const txt = (S.answers["daily"]&&S.answers["daily"][day])||"";
+    const first = !S.daily[day];
+    S.daily[day]=true;
+    addNote("Tägliche Übung", DAILY[dailyIndex()].slice(0,44)+"…", txt);
+    touchStreak();
+    if(first){ addXp(40); toast("Tägliche Übung erledigt.", 40); } else { save(); toast("Gesichert."); }
+    render();
+    return;
+  }
+
+  const act = t.dataset.action;
+  if(act==="toggle-theme"){ cycleTheme(); return; }
+  if(act==="toggle-menu"){ document.getElementById("sidebar").classList.toggle("open"); document.getElementById("scrim").classList.toggle("show"); return; }
+  if(act==="close-menu"){ closeMenu(); return; }
+  if(act==="crosser-roll"){ rollCrosser(); document.getElementById("spark-rows").innerHTML=crosserRows(); document.getElementById("spark-seed").textContent=crosserSeed(); return; }
+  if(act==="crosser-save"){ addNote("Ideen-Kreuzung","Ein Funke", crosserSeed()); touchStreak(); if(!S.flags.crosser){S.flags.crosser=true;} addXp(25); save(); toast("Funke ins Notizbuch gelegt.",25); return; }
+  if(act==="forge"){ doForge(); return; }
+  if(act==="circle-save"){ saveCircle(); return; }
+  if(act==="add-note"){ const ta=document.getElementById("free-note"); if(ta&&ta.value.trim()){ addNote("Notiz","", ta.value); touchStreak(); addXp(15); toast("Eintrag gesichert.",15); render(); } return; }
+  if(act==="export"){ exportNotebook(); return; }
+  if(act==="forge-save"){ const f=window._lastForge; if(f){ const body=`${f.arc}\n\nWollen: ${f.want||"—"}\nBrauchen: ${f.need||"—"}\nLüge: ${f.lie||"—"}\nWunde: ${f.ghost||"—"}`; addNote("Figur", f.name||"Figur", body); toast("Figur ins Notizbuch gelegt."); } return; }
+
+  if(t.dataset.lock){ crosserLocks[t.dataset.lock]=!crosserLocks[t.dataset.lock]; t.classList.toggle("on"); return; }
+  if(t.dataset.check!==undefined && t.hasAttribute("data-check")){ t.classList.toggle("on"); updateCheckScore(); return; }
+  if(t.dataset.cnode){ const inp=document.querySelector('[data-ex="circle:c'+t.dataset.cnode+'"]'); if(inp){ inp.focus(); inp.scrollIntoView({block:"center",behavior:"smooth"}); } return; }
+  if(t.dataset.delNote){ S.notebook = S.notebook.filter(n=>String(n.id)!==t.dataset.delNote); save(); render(); return; }
+});
+
+function doForge(){
+  const g = id => (document.getElementById(id)||{}).value || "";
+  const name=g("fg-name"), detail=g("fg-detail"), want=g("fg-want"), need=g("fg-need"), lie=g("fg-lie"), ghost=g("fg-ghost");
+  if(!name && !want && !need){ toast("Gib der Figur wenigstens einen Namen und ein Wollen."); return; }
+  const arc = `${name||"Diese Figur"} glaubt${lie?` „${lie}"`:", eine alte Lüge"}${ghost?` — geboren aus ${lc(ghost)}`:""}. ${name||"Sie"} will ${lc(want||"etwas Greifbares")}, muss aber lernen: ${lc(need||"die Wahrheit dahinter")}.`;
+  const out = document.getElementById("forge-out");
+  out.innerHTML = `<div class="forge-card">
+    <div class="fname">${esc(name||"Ohne Namen")}</div>
+    ${detail?`<div class="mono" style="font-size:.74rem;color:var(--muted)">${esc(detail)}</div>`:""}
+    <p class="farc">${esc(arc)}</p>
+    <div class="forge-grid">
+      <div><div class="fk">Wollen</div>${esc(want||"—")}</div>
+      <div><div class="fk">Brauchen</div>${esc(need||"—")}</div>
+      <div><div class="fk">Die Lüge</div>${esc(lie||"—")}</div>
+      <div><div class="fk">Die Wunde</div>${esc(ghost||"—")}</div>
+    </div>
+    <div style="margin-top:16px"><button class="btn btn-ghost btn-sm" data-action="forge-save">${IC.save} Figur ins Notizbuch</button></div>
+  </div>`;
+  window._lastForge = {name, arc, want, need, lie, ghost, detail};
+  if(!S.flags.forge){ S.flags.forge=true; }
+  addXp(25); touchStreak(); save(); toast("Figur geschmiedet.",25);
+  renderHUD();
+}
+const lc = s => s? s.charAt(0).toLowerCase()+s.slice(1) : s;
+
+function saveCircle(){
+  const parts = CIRCLE_STEPS.map(s=>{ const v=(S.answers["circle"]&&S.answers["circle"]["c"+s.n])||""; return v.trim()? `${s.n}. ${s.t}: ${v.trim()}`:""; }).filter(Boolean);
+  if(!parts.length){ toast("Fülle zuerst ein paar Schritte des Kreises."); return; }
+  addNote("Story Circle","Die Reise", parts.join("\n"));
+  if(!S.flags.circle){ S.flags.circle=true; }
+  addXp(25); touchStreak(); save(); toast("Reise ins Notizbuch gelegt.",25); renderHUD();
+}
+
+function exportNotebook(){
+  const lines = ["ATELIER — Notizbuch","Exportiert am "+todayStr(),"XP: "+S.xp+"  ·  Module: "+completedCount(S)+"/10  ·  Serie: "+S.streak.count+" Tage","","============================================",""];
+  if(!S.notebook.length){ lines.push("(noch leer)"); }
+  S.notebook.forEach(n=>{ lines.push("["+n.src+"] "+(n.title||"")+"  ("+n.date+")"); lines.push(n.body); lines.push(""); lines.push("--------------------------------------------"); lines.push(""); });
+  const blob = new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "atelier-notizbuch.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Notizbuch heruntergeladen.");
+}
+
+function closeMenu(){ document.getElementById("sidebar").classList.remove("open"); document.getElementById("scrim").classList.remove("show"); }
+
+/* ---------- Theme ---------- */
+function applyTheme(){
+  const el = document.documentElement;
+  if(S.theme==="auto") el.removeAttribute("data-theme");
+  else el.setAttribute("data-theme", S.theme);
+}
+function cycleTheme(){
+  S.theme = S.theme==="auto" ? "light" : S.theme==="light" ? "dark" : "auto";
+  save(); applyTheme();
+  toast("Farbschema: "+(S.theme==="auto"?"automatisch":S.theme==="light"?"hell":"dunkel"));
+  if(S.view.name==="home"){ cancelAnimationFrame(emberRAF); startEmbers(); }
+}
+
+/* ---------- Boot ---------- */
+applyTheme();
+render();
+
+})();
+</script>
+<!-- INNER:END -->
+</body>
+</html>
