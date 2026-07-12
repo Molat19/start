@@ -19,15 +19,15 @@ Zugriff von überall kannst du die Datei z. B. über GitHub Pages veröffentlich
 
 ## Was drin ist
 
-**Der Lernpfad — 10 Module in 5 Phasen**
+**Der Lernpfad — 16 Module in 5 Phasen**
 
 | Phase | Module |
 |------|--------|
 | I · Das Fundament | 01 Warum wir Geschichten erzählen · 02 Die Anatomie einer Geschichte |
-| II · Die Struktur | 03 Die großen Formen (3-Akt, Heldenreise, Story Circle, Kishōtenketsu) · 04 Konflikt, Spannung & Einsatz |
-| III · Das Herz | 05 Figuren, die leben (Wollen/Brauchen/Lüge) · 06 Thema |
-| IV · Das Handwerk | 07 Die Szene (zeigen statt sagen) · 08 Deine Stimme |
-| V · Die Kunst | 09 Wie Kunst gemacht wird · 10 Wie noch kein anderer |
+| II · Die Struktur | 03 Die großen Formen (3-Akt, Heldenreise, Story Circle, Kishōtenketsu) · 04 Konflikt, Spannung & Einsatz · 05 Anfang & Ende |
+| III · Das Herz | 06 Figuren, die leben (Wollen/Brauchen/Lüge) · 07 Thema |
+| IV · Das Handwerk | 08 Die Szene (zeigen statt sagen) · 09 Dialog (Subtext) · 10 Perspektive · 11 Weltenbau · 12 Rhythmus · 13 Deine Stimme |
+| V · Die Kunst | 14 Wie Kunst gemacht wird · 15 Überarbeiten · 16 Wie noch kein anderer |
 
 Jedes Modul folgt dem Rhythmus **Lernen → Übung → Merksatz**. Deine Antworten
 werden automatisch gesichert und ins Notizbuch übernommen.

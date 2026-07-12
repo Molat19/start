@@ -499,10 +499,22 @@ const PHASES = [
           {k:"e1", label:"Einsatz niedrig", hint:"Ärgerlich, mehr nicht.", rows:2},
           {k:"e2", label:"Einsatz höher", hint:"Jetzt hängt etwas davon ab.", rows:2},
           {k:"e3", label:"Einsatz unerträglich", hint:"Was macht es zum Albtraum? Was verknüpfst du?", rows:2}
+        ]} },
+    { id:"m11", code:"05", title:"Anfang & Ende", sub:"Der Haken und die Landung",
+      learn:`<p>Der erste Satz hat nur eine Aufgabe: nicht zu <em>erklären</em>, sondern ein <strong>Versprechen</strong> zu geben. Die erste Seite verrät dem Leser, welche Art von Geschichte er bekommt — Ton, Frage, Einsatz. Der beste Haken ist kein billiger Knall, sondern eine <strong>Frage, die offenbleibt</strong>: etwas stimmt nicht, jemand will etwas, eine Ordnung wackelt.</p>
+<p>Beginne mitten in der Bewegung (<em>in medias res</em>), nicht bei der Vorgeschichte. Kontext kann warten — Neugier nicht.</p>
+<p>Das Ende muss das Versprechen des Anfangs <strong>einlösen</strong>: überraschend und doch unvermeidlich zugleich (so verlangte es schon Aristoteles). Ein befriedigendes Ende beantwortet die zentrale dramatische Frage und zeigt, wie die Figur sich verwandelt hat. Es muss nicht <em>jede</em> Frage auflösen — aber die eine schon.</p>
+<p>Der letzte Satz ist ein <b>Nachhall</b>, keine Zusammenfassung: er lässt das Thema klingen. Ein Trick der Meister: Anfang und Ende sprechen miteinander. Ein Bild, ein Satz, eine Geste vom Anfang kehrt am Ende verwandelt wieder — und der Kreis schließt sich mit Bedeutung.</p>`,
+      idea:`Der Anfang ist ein Versprechen. Das Ende hält es — überraschend und doch unvermeidlich.`,
+      exercise:{ intro:"Bau den Rahmen deiner Geschichte: den Haken, der zieht, und den Nachhall, der bleibt.",
+        fields:[
+          {k:"haken", label:"Dein Haken — ein erster Satz, der eine Frage offenlässt.", hint:"Kein Knall. Etwas, das nicht stimmt.", rows:2},
+          {k:"nachhall", label:"Der letzte Satz — ein Nachhall, kein Fazit.", hint:"Lass das Thema klingen, statt die Handlung zu wiederholen.", rows:2},
+          {k:"echo", label:"Welches Bild vom Anfang kehrt am Ende verwandelt wieder?", hint:"So spricht das Ende mit dem Anfang.", rows:2}
         ]} }
   ]},
   { id:"p3", rn:"III", title:"Das Herz", sub:"Figuren & Bedeutung", modules:[
-    { id:"m5", code:"05", title:"Figuren, die leben", sub:"Wollen, Brauchen und die Lüge",
+    { id:"m5", code:"06", title:"Figuren, die leben", sub:"Wollen, Brauchen und die Lüge",
       learn:`<p>Eine lebendige Figur trägt immer zwei Dinge in sich, die sich widersprechen:</p>
 <ul>
 <li><b>Das Wollen</b> (want) — das äußere Ziel, das sie klar benennen kann. „Ich will diese Beförderung."</li>
@@ -517,7 +529,7 @@ const PHASES = [
           {k:"braucht", label:"Was braucht sie wirklich — und weiß es nicht?", hint:"Die innere Wahrheit.", rows:2},
           {k:"luege", label:"Welche Lüge über sich selbst glaubt sie?", hint:"Woher kommt sie?", rows:2}
         ]} },
-    { id:"m6", code:"06", title:"Thema: worum es wirklich geht", sub:"Die Handlung ist nicht die Bedeutung",
+    { id:"m6", code:"07", title:"Thema: worum es wirklich geht", sub:"Die Handlung ist nicht die Bedeutung",
       learn:`<p>Die <b>Handlung</b> ist, was passiert. Das <b>Thema</b> ist, worum es <em>wirklich</em> geht. <em>Der Pate</em> handelt von der Mafia — aber es geht um Familie und darum, wie Macht die Seele auffrisst.</p>
 <p>Ein Thema ist selten eine fertige Aussage, öfter eine <strong>offene Frage</strong>, die die Geschichte ehrlich verhandelt: „Was sind wir bereit zu opfern für die, die wir lieben?" John Truby nennt das das <em>moralische Argument</em>: Deine Figuren verkörpern verschiedene Antworten auf diese Frage — und die Geschichte <em>beweist</em> eine davon durch Konsequenzen, nicht durch eine Predigt.</p>
 <p>Zeig dein Thema durch die <b>Struktur</b> — wer gewinnt, wer verliert, wer sich verändert — nicht durch eine Figur, die die Moral laut ausspricht. In dem Moment, in dem jemand die Botschaft erklärt, ist sie tot.</p>`,
@@ -528,8 +540,8 @@ const PHASES = [
           {k:"antworten", label:"Nenne zwei gegensätzliche Antworten darauf.", hint:"Zwei Figuren, die je eine davon leben könnten.", rows:2}
         ]} }
   ]},
-  { id:"p4", rn:"IV", title:"Das Handwerk", sub:"Szene & Stimme", modules:[
-    { id:"m7", code:"07", title:"Die Szene: zeigen statt sagen", sub:"Vertrau dem Leser",
+  { id:"p4", rn:"IV", title:"Das Handwerk", sub:"Die Mittel des Erzählens", modules:[
+    { id:"m7", code:"08", title:"Die Szene: zeigen statt sagen", sub:"Vertrau dem Leser",
       learn:`<p><em>„Show, don't tell"</em> heißt nicht „beschreibe alles". Es heißt: gib dem Leser die <strong>Beweise</strong> und vertrau ihm, das Urteil selbst zu fällen. Nicht „Sie war wütend", sondern: „Sie stellte die Tasse ab. Sehr leise."</p>
 <p>Vier Werkzeuge der Szene:</p>
 <ul>
@@ -545,7 +557,56 @@ const PHASES = [
           {k:"sagen", label:"Die sagende Version", hint:`z. B. „Er war einsam." — schreib deine eigene.`, rows:1},
           {k:"zeigen", label:"Jetzt als Szene — nur Handlung und Detail, ohne das Gefühl zu benennen.", hint:"Was tut er? Was sehen, hören, riechen wir?", rows:4}
         ]} },
-    { id:"m8", code:"08", title:"Deine Stimme", sub:"Der Fingerabdruck deiner Aufmerksamkeit",
+    { id:"m12", code:"09", title:"Dialog: Sprechen und Verschweigen", sub:"Subtext ist die Seele",
+      learn:`<p>Guter Dialog klingt nicht wie echtes Reden — er <em>ist</em> echtes Reden, <strong>destilliert</strong>. Streich die Begrüßung, streich das Geplänkel; steig in dem Moment ein, in dem etwas auf dem Spiel steht.</p>
+<p>Die wichtigste Regel: Figuren sagen selten direkt, was sie meinen. <strong>Subtext</strong> ist die Seele des Dialogs. Zwei Menschen reden über den Abwasch und meinen ihre Ehe. Was <em>nicht</em> gesagt wird, ist lauter als das Gesagte.</p>
+<p>Dialog ist <b>Handlung</b>, kein Informationsaustausch. Jede Figur <em>will</em> etwas im Gespräch und benutzt Worte als Werkzeug — überreden, ausweichen, verletzen, verführen. Frag: Wer hat am Ende der Szene die Oberhand? Und hat sie gewechselt?</p>
+<p>Jede Figur braucht eine <b>eigene Stimme</b>: Wortwahl, Satzlänge, was sie verschweigt. Deck die Namen ab — erkennt man trotzdem, wer spricht? Misstrau dem geschmückten Redebegleiter: „sagte" ist unsichtbar und gut; „entgegnete er süffisant" ist Misstrauen gegen den eigenen Dialog. Besser als jeder Begleiter ist ein <b>Beat</b> — eine kleine Handlung („Sie schloss das Fenster."), die zeigt, wer spricht, und den Ton färbt.</p>`,
+      idea:`Menschen sagen selten, was sie meinen. Schreib, worüber sie reden — und lass uns hören, worum es wirklich geht.`,
+      exercise:{ intro:"Schreib einen kurzen Dialog, der an der Oberfläche über Belangloses geht und darunter über alles.",
+        fields:[
+          {k:"dialog", label:"Zwei Figuren reden über etwas Kleines: Kaffee, Wetter, ein verlegter Schlüssel.", hint:"In Wahrheit verhandeln sie etwas Großes — Vertrauen, Abschied, Schuld.", rows:5},
+          {k:"worum", label:"Worum ging es in Wahrheit? In einem Wort.", hint:"Das ist der Subtext.", rows:1}
+        ]} },
+    { id:"m13", code:"10", title:"Perspektive: durch wessen Augen", sub:"Wer erzählt — und wie nah",
+      learn:`<p>Die Wahl der Perspektive ist eine der folgenreichsten überhaupt: Sie entscheidet, <strong>was der Leser wissen darf</strong> und <strong>wie nah</strong> er einer Figur kommt.</p>
+<p>Die Grundformen:</p>
+<ul>
+<li><b>Ich</b> — maximale Nähe, ganz subjektiv; die Figur kann sich irren und sogar lügen.</li>
+<li><b>Personale dritte Person</b> — dicht an einer Figur („sie dachte"), aber mit etwas Abstand.</li>
+<li><b>Auktorial / allwissend</b> — die Erzählstimme steht über allem, weiß alles, darf kommentieren.</li>
+<li><b>Zweite Person (du)</b> — selten, unmittelbar, leicht verstörend.</li>
+</ul>
+<p><b>Erzähldistanz</b> ist ein Regler, kein Schalter: von weit („Die Stadt schlief") bis ganz nah („Warum zitterten seine Hände?"). Bewege ihn bewusst — weit für den Überblick, nah für den Herzschlag.</p>
+<p>Der <b>unzuverlässige Erzähler</b> entsteht, wenn die Wahrnehmung der Figur von der Wahrheit abweicht — aus Naivität, Selbstbetrug oder Absicht. Dann knistert es <em>zwischen</em> dem, was erzählt wird, und dem, was wir ahnen. Eine Warnung: Bleib in einer Szene in <em>einem</em> Kopf. Springt die Perspektive wahllos umher, verliert der Leser den Halt — und das Mitgefühl.</p>`,
+      idea:`Perspektive entscheidet, was der Leser wissen darf und wie nah er dem Herzen kommt. Wähle sie — nicht zufällig.`,
+      exercise:{ intro:"Dieselbe Szene, zwei Augen. So spürst du, wie viel die Perspektive trägt.",
+        fields:[
+          {k:"a", label:"Ein kleiner Moment aus den Augen dessen, der wartet.", hint:"Jemand betritt gleich den Raum. Ich-Perspektive.", rows:3},
+          {k:"b", label:"Derselbe Moment aus den Augen dessen, der eintritt.", hint:"Was ändert sich an dem, was wir sehen und fühlen?", rows:3}
+        ]} },
+    { id:"m14", code:"11", title:"Weltenbau: der Eisberg", sub:"Neun Zehntel bleiben unter Wasser",
+      learn:`<p>Eine überzeugende Welt entsteht nicht durch <em>Vollständigkeit</em>, sondern durch <strong>Spezifität und Andeutung</strong>. Hemingways Eisberg: Neun Zehntel bleiben unter Wasser — aber du musst sie kennen, damit das eine Zehntel über Wasser Gewicht hat.</p>
+<p>Zeig die Welt durch <b>Details in Bewegung</b>, nie durch Lexikon-Einträge. Ein Bettler, der mit einer seltenen Münze zahlt, verrät mehr über eine Wirtschaft als ein Absatz Erklärung. <strong>Verkaufe die Welt beiläufig.</strong></p>
+<p>Jede Welt hat <b>Regeln</b> (was ist möglich?) und <b>Kosten</b> (was kostet es?). Magie oder Technik ohne Preis ist langweilig. Der Leser verzeiht das Fremde, solange es <em>konsequent</em> bleibt.</p>
+<p>Der Ort ist nie neutral — er ist <b>Figur und Stimmung</b>. Derselbe Wald ist Zuflucht oder Bedrohung, je nachdem, wer hindurchgeht. Filtere die Welt durch die Augen und Bedürfnisse deiner Figur. Und denk an Kultur, nicht nur Kulisse: Essen, Rituale, was tabu ist, worüber man lacht — all das verrät <em>Werte</em>, und Werte erzeugen Konflikt.</p>`,
+      idea:`Du musst neun Zehntel deiner Welt kennen, damit das eine Zehntel, das du zeigst, trägt. Verkaufe sie beiläufig — im Detail, nie im Vortrag.`,
+      exercise:{ intro:"Bau ein einziges Detail, das eine ganze Welt andeutet.",
+        fields:[
+          {k:"detail", label:"Ein konkreter Gegenstand, Brauch oder Satz aus deiner Welt.", hint:"Nur einer. Ganz spezifisch.", rows:2},
+          {k:"verraet", label:"Welche große Wahrheit über die Welt deutet er an — ohne sie zu erklären?", hint:"Über Macht, Geld, Glauben, Angst…", rows:2}
+        ]} },
+    { id:"m15", code:"12", title:"Rhythmus: die Musik der Sprache", sub:"Schreib für das Ohr",
+      learn:`<p>Prosa hat einen <strong>Klang</strong>, ob du ihn steuerst oder nicht — und der Rhythmus deiner Sätze ist ein Teil ihrer Bedeutung. Lies laut: Das Ohr hört, was das Auge übersieht.</p>
+<p><b>Satzlänge ist Tempo.</b> Kurze Sätze beschleunigen. Sie treiben. Sie schlagen. Lange, fließende Sätze dagegen, die Nebensatz an Nebensatz reihen und den Atem dehnen, während der Gedanke sich Zeit lässt, verlangsamen und weiten den Moment. Wechsle sie — Monotonie ermüdet, Variation lebt.</p>
+<p>Der <b>kurze Satz nach langen</b> trifft am härtesten. Bau Druck mit Länge auf, dann brich ihn. Genau so.</p>
+<p>Weitere Werkzeuge des Klangs: <b>Wiederholung</b> gibt Wucht und Muster; der <b>Dreierrhythmus</b> befriedigt das Ohr (<em>kam, sah, siegte</em>); und das <b>letzte Wort</b> eines Satzes bleibt am längsten hängen — setz das stärkste dorthin. Interpunktion ist deine Partitur: der Punkt ein Halt, das Komma ein Atemzug, der Gedankenstrich — ein Sprung, der Doppelpunkt ein Versprechen. Auch Weißraum erzählt.</p>`,
+      idea:`Schreib für das Ohr. Satzlänge ist Tempo, das letzte Wort bleibt hängen — und ein kurzer Satz nach langen trifft am härtesten.`,
+      exercise:{ intro:"Lang, lang, kurz. Übe den Schlag am Satzende.",
+        fields:[
+          {k:"absatz", label:"Ein Moment der Anspannung in drei Sätzen: zwei lange, die Druck aufbauen, dann ein kurzer, der ihn bricht.", hint:"Danach laut lesen. Sitzt der Schlag?", rows:4}
+        ]} },
+    { id:"m8", code:"13", title:"Deine Stimme", sub:"Der Fingerabdruck deiner Aufmerksamkeit",
       learn:`<p>Stil ist keine Dekoration. Stil ist <strong>dein Blick auf die Welt</strong>, sichtbar gemacht in Sprache. Deine Stimme entsteht aus vier Dingen:</p>
 <ul>
 <li><b>Was du bemerkst.</b> Jeder Mensch sieht andere Dinge zuerst. Deine Aufmerksamkeit ist einzigartig.</li>
@@ -562,7 +623,7 @@ const PHASES = [
         ]} }
   ]},
   { id:"p5", rn:"V", title:"Die Kunst", sub:"Sehen, gestalten — und wie noch kein anderer", modules:[
-    { id:"m9", code:"09", title:"Wie Kunst gemacht wird", sub:"Gestaltete Aufmerksamkeit",
+    { id:"m9", code:"14", title:"Wie Kunst gemacht wird", sub:"Gestaltete Aufmerksamkeit",
       learn:`<p>Malerei, Musik, Film, Prosa — alle Kunstformen teilen dieselben Grundprinzipien der <strong>Gestaltung</strong>. Wenn du sie in einer Form verstehst, verstehst du sie in allen:</p>
 <ul>
 <li><b>Kontrast schafft Bedeutung.</b> Licht braucht Dunkel, Lärm braucht Stille, Freude braucht das Wissen um Verlust. Ohne Kontrast keine Wahrnehmung.</li>
@@ -579,7 +640,18 @@ const PHASES = [
           {k:"bild", label:"Wo in einem Bild oder Film?", hint:"", rows:1},
           {k:"text", label:"Wo in einer Geschichte?", hint:"", rows:1}
         ]} },
-    { id:"m10", code:"10", title:"Wie noch kein anderer", sub:"Die Formel der Unverwechselbarkeit",
+    { id:"m16", code:"15", title:"Überarbeiten: Schreiben ist Umschreiben", sub:"Erst erschaffen, dann streichen",
+      learn:`<p>Kein Text ist beim ersten Mal gut — und das ist keine Schwäche, sondern der <strong>Normalzustand</strong>. Der erste Entwurf hat nur eine Aufgabe: zu <em>existieren</em>. Er darf schlecht sein (Anne Lamott nennt ihn liebevoll den „ersten miesen Entwurf"). Erlaube ihn dir.</p>
+<p>Trenne die zwei Köpfe: der <b>Schreiber</b> (mutig, wild, ohne Urteil) und der <b>Überarbeiter</b> (kühl, streng, fragend) dürfen nie gleichzeitig am Tisch sitzen. Erst erschaffen, dann richten.</p>
+<p>Überarbeiten heißt vor allem <b>streichen</b>. „Kill your darlings": Die Zeile, auf die du am stolzesten bist, dient oft dir und nicht der Geschichte. Wenn ein schöner Satz die Szene aufhält — weg mit ihm.</p>
+<p>Prüf-Fragen für jeden Absatz: Trägt das die Geschichte voran? Was passiert, wenn ich es streiche? Sag ich dasselbe zweimal? Ist das <em>das</em> Wort — oder nur <em>ein</em> Wort? Und der beste Verbündete ist <b>Zeit</b>: Lass den Text ruhen, bis er dir fremd wird — der Fremde sieht klar. Dann lies laut. Immer.</p>`,
+      idea:`Der erste Entwurf darf schlecht sein — er muss nur existieren. Die Kunst passiert beim Umschreiben: erst erschaffen, dann streichen.`,
+      exercise:{ intro:"Die schärfste Übung des Handwerks: weglassen.",
+        fields:[
+          {k:"vorher", label:"Nimm einen Absatz, den du hier geschrieben hast — oder schreib schnell einen neuen.", hint:"Roh ist gut.", rows:3},
+          {k:"nachher", label:"Jetzt streiche ihn auf die Hälfte der Wörter, ohne dass Sinn verloren geht.", hint:"Was war entbehrlich? Was wird dadurch stärker?", rows:3}
+        ]} },
+    { id:"m10", code:"16", title:"Wie noch kein anderer", sub:"Die Formel der Unverwechselbarkeit",
       learn:`<p>„Originalität" ist ein Missverständnis. Nichts kommt aus dem Nichts — jede:r Künstler:in baut aus dem, was vorher war. <em>Everything is a remix.</em> Das Neue entsteht nicht, indem du Einflüsse <em>vermeidest</em>, sondern indem du sie <strong>einzigartig kombinierst</strong>. Deine Formel für „wie noch kein anderer":</p>
 <ul>
 <li><b>Kreuze, was sich sonst nie trifft.</b> Nimm zwei, drei Welten, die du liebst und die niemand zusammen denkt. Diese Kombination gab es so noch nie — <em>das</em> ist deine Nische.</li>
@@ -599,11 +671,13 @@ const PHASES = [
 ];
 
 const MODULES = PHASES.flatMap(p => p.modules.map(m => ({...m, phase:p})));
+const TOTAL = MODULES.length;
 const moduleById = id => MODULES.find(m => m.id === id);
 
 const LEVELS = [
-  {n:"Lehrling", xp:0}, {n:"Beobachter:in", xp:150}, {n:"Erzähler:in", xp:400},
-  {n:"Gestalter:in", xp:750}, {n:"Stimme", xp:1150}, {n:"Meister:in der Kreuzung", xp:1650}
+  {n:"Lehrling", xp:0}, {n:"Beobachter:in", xp:200}, {n:"Erzähler:in", xp:550},
+  {n:"Handwerker:in", xp:1000}, {n:"Gestalter:in", xp:1550}, {n:"Stimme", xp:2200},
+  {n:"Meister:in der Kreuzung", xp:3000}
 ];
 
 const DAILY = [
@@ -671,10 +745,13 @@ const BADGES = [
   {k:"phase1", icon:"book", t:"Das Fundament", d:"Phase I abgeschlossen", test:s=>phaseDone(s,"p1")},
   {k:"forge", icon:"user", t:"Figurenschmied:in", d:"Eine Figur geschmiedet", test:s=>s.flags.forge},
   {k:"circle", icon:"circle", t:"Die Reise", d:"Einen Story Circle gefüllt", test:s=>s.flags.circle},
+  {k:"dialog", icon:"chat", t:"Doppelter Boden", d:"Modul Dialog gemeistert", test:s=>!!s.done["m12"]},
+  {k:"world", icon:"globe", t:"Weltenbauer:in", d:"Eine Welt angedeutet", test:s=>!!s.done["m14"]},
+  {k:"revise", icon:"scissors", t:"Kill Your Darlings", d:"Erstmals überarbeitet", test:s=>!!s.done["m16"]},
   {k:"streak7", icon:"flame", t:"Sieben Flammen", d:"7 Tage in Folge geübt", test:s=>s.streak.count>=7},
-  {k:"half", icon:"chart", t:"Halbe Strecke", d:"5 Module abgeschlossen", test:s=>completedCount(s)>=5},
-  {k:"voice", icon:"mic", t:"Die Stimme", d:"Phase IV abgeschlossen", test:s=>phaseDone(s,"p4")},
-  {k:"all", icon:"trophy", t:"Erzähler:in", d:"Alle 10 Module abgeschlossen", test:s=>completedCount(s)>=10}
+  {k:"half", icon:"chart", t:"Halbe Strecke", d:"8 Module abgeschlossen", test:s=>completedCount(s)>=8},
+  {k:"craft", icon:"mic", t:"Das Handwerk", d:"Phase IV abgeschlossen", test:s=>phaseDone(s,"p4")},
+  {k:"all", icon:"trophy", t:"Vollendet", d:"Alle 16 Module abgeschlossen", test:s=>completedCount(s)>=16}
 ];
 
 /* ---------- State ---------- */
@@ -733,7 +810,10 @@ const IC = {
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
   dice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>',
   download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>',
-  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg>'
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 3v5h7M8 21v-7h8v7"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2Z"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>',
+  scissors:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>'
 };
 
 const esc = s => (s||"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -752,7 +832,7 @@ function renderHUD(){
   const st = document.getElementById("streak");
   st.classList.toggle("hot", S.streak.count>=2);
   const cc = completedCount(S);
-  document.getElementById("path-count").textContent = cc + "/10";
+  document.getElementById("path-count").textContent = cc + "/" + TOTAL;
 }
 
 function renderPathNav(){
@@ -813,8 +893,8 @@ function viewHome(){
         <span class="eyebrow">Dein nächster Schritt · Phase ${nextMod.phase.rn}</span>
         <h3>${esc(nextMod.title)}</h3>
         <p>${esc(nextMod.sub)}</p>
-        <div style="margin-top:16px" class="pbar"><i style="width:${(cc/10*100)}%"></i></div>
-        <p class="mono" style="font-size:.72rem;color:var(--faint);margin-top:8px">${cc} von 10 Modulen abgeschlossen</p>
+        <div style="margin-top:16px" class="pbar"><i style="width:${(cc/TOTAL*100)}%"></i></div>
+        <p class="mono" style="font-size:.72rem;color:var(--faint);margin-top:8px">${cc} von ${TOTAL} Modulen abgeschlossen</p>
       </div>
     </div>
 
@@ -1067,7 +1147,7 @@ function viewFortschritt(){
     <div class="mod-header"><span class="phase-tag">Fortschritt</span><h1>Deine Reise als Erzähler:in</h1><p class="sub">Kunst braucht Wiederholung. Hier siehst du, wie weit du schon gekommen bist.</p></div>
     <div class="stat-grid">
       <div class="stat"><div class="num">${S.xp}</div><div class="lab">Erfahrung (XP)</div></div>
-      <div class="stat"><div class="num">${cc}<span style="font-size:1.4rem;color:var(--faint)">/10</span></div><div class="lab">Module</div></div>
+      <div class="stat"><div class="num">${cc}<span style="font-size:1.4rem;color:var(--faint)">/${TOTAL}</span></div><div class="lab">Module</div></div>
       <div class="stat"><div class="num">${S.streak.count}</div><div class="lab">Tage in Folge</div></div>
     </div>
 
@@ -1247,7 +1327,7 @@ function saveCircle(){
 }
 
 function exportNotebook(){
-  const lines = ["ATELIER — Notizbuch","Exportiert am "+todayStr(),"XP: "+S.xp+"  ·  Module: "+completedCount(S)+"/10  ·  Serie: "+S.streak.count+" Tage","","============================================",""];
+  const lines = ["ATELIER — Notizbuch","Exportiert am "+todayStr(),"XP: "+S.xp+"  ·  Module: "+completedCount(S)+"/"+TOTAL+"  ·  Serie: "+S.streak.count+" Tage","","============================================",""];
   if(!S.notebook.length){ lines.push("(noch leer)"); }
   S.notebook.forEach(n=>{ lines.push("["+n.src+"] "+(n.title||"")+"  ("+n.date+")"); lines.push(n.body); lines.push(""); lines.push("--------------------------------------------"); lines.push(""); });
   const blob = new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"});
