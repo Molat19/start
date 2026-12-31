@@ -2,11 +2,11 @@
 import { GENRES, hash, rng, clamp } from './genres.js';
 import { WORLDS, WORLD_IDS, KINDS } from './worlds.js';
 import { CAST, SAY, ROLE_BY_GROUP } from './klaenge.js';
-import { DRUMS, pattern, gridOf } from './loop.js';
+import { DRUMS, pattern, gridOf, notesOf } from './loop.js';
 import { fit } from './teile.js';
 
 export const MAX = 12;
-export const START = { layers: [], next: 1, style: null, world: 'regen', picked: false, seen: [], bpm: 140, hard: .35, dark: .4, vol: .9, seed: 1, salt: 0, playing: false };
+export const START = { layers: [], next: 1, style: null, world: 'regen', picked: false, seen: [], bpm: 140, hard: .35, dark: .4, vol: .9, tone: 0, swing: null, seed: 1, salt: 0, playing: false };
 // Orte, die auch mit wenigen Teilen schon schön sind. Hier fängt es an, wenn niemand einen Ort nennt.
 export const FIRST = ['regen', 'hochland', 'karst', 'felstuerme', 'strand', 'lagune', 'wasserfall', 'eis', 'herbstfluss', 'leuchtturm', 'canyon', 'terrassen', 'grasland', 'santorini'];
 
@@ -68,18 +68,27 @@ export function layer(st, def, { feel = {}, style = null, name = def.name, text 
   const S = style || st.style || 'trap', nth = st.layers.filter(l => l.role === def.role).length, seed = hash(`${st.salt}|${st.seed}|${def.name}|${text}|${st.next}`), { vol = 1, real, ...f } = feel; let inst = def.kit || instOf(def, st, seed >>> 3, S);
   if (real && DRUMS.includes(def.role) && inst === 'lab') inst = choose(['halle', 'proberaum', 'jazzclub', 'stadion', 'garage'], seed);
   const metal = ['hat', 'open', 'ride', 'crash'].includes(def.role) && !nth;
-  return { id: st.next, role: def.role, name: cap(name), base: def.name, inst, style, seed, snd: metal ? hash(st.seed + '|metall') : hash(seed + '|klang'), roll: 0, nth, feel: f, vol, mute: false, grid: null, part: null };
+  return { id: st.next, role: def.role, name: cap(name), base: def.name, inst, style, seed, snd: metal ? hash(st.seed + '|metall') : hash(seed + '|klang'), roll: 0, nth, feel: f, vol, mute: false, grid: null, notes: null, part: null };
 }
 const put = (st, l) => ({ ...st, layers: [...st.layers, l], next: st.next + 1 });
 export const edit = (st, id, f) => ({ ...st, layers: st.layers.map(l => l.id === id ? { ...l, ...(typeof f === 'function' ? f(l) : f) } : l) });
-export const reroll = l => ({ seed: hash(l.seed + '|neu'), roll: (l.roll || 0) + 1, grid: null });
+export const reroll = l => ({ seed: hash(l.seed + '|neu'), roll: (l.roll || 0) + 1, grid: null, notes: null });
 export function resound(st, l) {                                  // gleicher Rhythmus, anderer Klang
   const d = DEFS.find(x => x.name === l.base && x.role === l.role), seed = hash(l.snd + '|neu'), c = CAST[l.style || st.style || 'trap'], g = { lead: c.lead, arp: c.lead, chords: c.keys, pad: c.pad, bass: c.bass }[l.role];
   let ids = d ? d.inst[0][0] === '?' ? c[d.inst[0].slice(1)] : d.inst : [l.inst]; if (d && new Set(ids).size < 2 && d.inst[0] === 'lab' && g) ids = g; ids = [...new Set(ids)].filter(x => x !== l.inst && x !== '-'); return { snd: seed, inst: ids.length ? choose(ids, seed) : l.inst };
 }
 export const step = (st, id, s) => edit(st, id, l => { const g = [...gridOf(l, pattern(l, st))]; g[s] = g[s] ? 0 : 1; return { grid: g }; });
+// Ein Feld im Raster setzen: bei Trommeln an oder aus, bei allem mit Tönen die Stufe d (null heißt aus)
+export const paintStep = (st, id, s, on) => edit(st, id, l => { const g = [...gridOf(l, pattern(l, st))]; g[s] = +on; return { grid: g }; });
+export const paintNote = (st, id, s, d) => edit(st, id, l => { const n = [...notesOf(l, pattern(l, st))]; n[s] = d; return { notes: n, grid: null }; });
+// Einen anderen Klang an dieselbe Stelle setzen. Muster und Teil der Welt bleiben, solange es zur neuen Art passt.
+export function swap(st, id, def) {
+  const l = st.layers.find(x => x.id === id); if (!l) return st; const drums = DRUMS.includes(l.role), soft = r => ['lead', 'arp', 'chords', 'pad'].includes(r), d = soft(l.role) && soft(def.role) && !/^(\?|lab)/.test(def.inst[0]) ? { ...def, role: l.role } : def.role === 'kit' ? { name: def.name, role: drums ? l.role : 'snare', inst: ['lab'], kit: choose(def.inst, l.seed) } : def, n = layer(st, d), same = d.role === l.role, tone = r => !DRUMS.includes(r) && !['amb', 'shot'].includes(r);
+  const keep = same || drums && DRUMS.includes(d.role) || tone(l.role) && tone(d.role), lane = same && l.role !== 'bass';  // Bässe laufen je nach Art durch andere Regler und brauchen eine frische Spur
+  const loose = ['amb', 'shot'].includes(d.role), out = { ...edit(st, id, { ...n, id: lane ? id : st.next, part: l.part, vol: l.vol, mute: l.mute, nth: same ? l.nth : n.nth, ...(same ? { seed: l.seed, roll: l.roll } : {}), ...(keep ? { feel: l.feel, grid: l.grid, notes: l.notes } : {}), ...(loose ? { part: null } : {}) }), next: st.next + !lane }; return loose ? { ...out, layers: fit(out.layers, out.world) } : out;
+}
 export const drop = (st, ids) => { const layers = fit(st.layers.filter(l => !ids.includes(l.id)), st.world); return { ...st, layers, playing: st.playing && !!layers.length }; };
-const bend = (l, f) => { const o = { ...l.feel }, r = {}; for (const [k, v] of Object.entries(f)) if (k === 'vol') r.vol = clamp((l.vol ?? 1) * v, .15, 2.2); else o[k] = clamp((o[k] || 0) + v, -2, 2); if (f.speed) r.grid = null; return { ...r, feel: o }; };
+const bend = (l, f) => { const o = { ...l.feel }, r = {}; for (const [k, v] of Object.entries(f)) if (k === 'vol') r.vol = clamp((l.vol ?? 1) * v, .15, 2.2); else o[k] = clamp((o[k] || 0) + v, -2, 2); if (f.speed) r.grid = r.notes = null; return { ...r, feel: o }; };
 
 // Nächster Ort: erst alle anderen zeigen, dann von vorn. Nie zwei gleiche Gruppen hintereinander, solange es geht.
 export function nextWorld(st, from = WORLD_IDS) {
@@ -98,19 +107,26 @@ export function addSound(st, def, o = {}) {
 
 // Was als Nächstes fehlt
 const WANT = [[['kick'], ['tiefe Kick', 'harte Kick', 'Kick']], [['snare', 'clap', 'rim'], ['Snare', 'Klatschen', 'Snare mit Hall']], [['hat', 'shaker', 'open', 'ride'], ['schnelle Hi-Hats', 'Shaker', 'leise Hi-Hats']], [['bass'], ['dunkle 808', 'Synthbass', 'Kontrabass']], [['lead', 'arp', 'riff', 'chords'], ['Klavier', 'Geige', 'Spieldose', 'Harfe', 'Flöte mit Hall', 'Kalimba']], [['pad'], ['Chor', 'warme Fläche', 'Streicher']], [['amb', 'shot'], ['Regen', 'Vinyl-Knistern', 'Herzschlag', 'Wind']], [['perc', 'tom'], ['Congas', 'Tabla', 'tiefe Toms']]];
+// Zum Antippen: erst was noch fehlt, dann Abwechslung. Die Reihenfolge bleibt stehen, damit nichts unter dem Finger wegspringt.
+export function offers(st, n = 9) {
+  const have = new Set(st.layers.map(l => l.base)), all = WANT.map(([roles, w], i) => { const k = hash(`${st.salt}|${i}`) % w.length; return [st.layers.some(x => roles.includes(x.role)), [...w.slice(k), ...w.slice(0, k)].find(t => !have.has(BY_TEXT(t)))]; }).filter(x => x[1]);
+  return [...all.filter(x => !x[0]), ...all.filter(x => x[0])].map(x => x[1]).slice(0, n);
+}
+const BY_TEXT = t => DEFS.find(d => { d.find.lastIndex = 0; return d.find.test(t.toLowerCase()); })?.name;
 export function suggest(st) { const r = rng(hash(`${st.seed}|${st.next}|${st.layers.length}`)), l = WANT.filter(([roles]) => !st.layers.some(x => roles.includes(x.role))).sort(() => r() - .5).slice(0, 2).map(([, w]) => `„${w[Math.floor(r() * w.length)]}“`); return l.length ? `Als Nächstes vielleicht ${l.join(' oder ')}?` : 'Tipp auf eine Spur, um ihr Muster zu ändern.'; }
 
 const matches = (l, m) => l.base === m.def.name || (m.def.role === 'kit' ? DRUMS.includes(l.role) : m.def === MELODY ? ['lead', 'arp'].includes(l.role) : m.def.name === 'Bass' ? l.role === 'bass' : m.def.name === 'Akkorde' ? l.role === 'chords' : m.def.name === 'Hi-Hats' ? l.role === 'hat' : m.def.inst.includes(l.inst) && l.inst !== 'lab' && l.role === m.def.role);
 const MELODY = DEFS.find(d => d.name === 'Melodie');
 
 // Liefert { next, sign, hint, hits, unknown, travel, drop, added, removed, changed }
-export function understand(text, state) {
+// focus: Welche Spur gerade offen ist. „tiefer“ oder „mehr Hall“ meinen dann sie, sonst die letzte.
+export function understand(text, state, focus = 0) {
   let t = ' ' + tokens(text.replace(/[,;.&+!?]+/g, ' und ').replace(/\s+und\s*$/, '')).join(' ') + ' ', n = { ...state }, hint = '', hits = 0, sign = '', goal = null, dropNow = false, unknown = false; const says = [], short = tokens(text).length <= 4, hit = s => { hits++; if (s) says.push(s); };
   const eat = (re, fn) => { const m = t.match(new RegExp(`(?<![\\p{L}\\p{N}_])(?:${re.source})(?![\\p{L}\\p{N}_])`, 'u')); if (!m) return false; t = blank(t, { at: m.index, end: m.index + m[0].length }); fn(m); return true; };
-  const added = [], removed = [], changed = [], before = new Set(state.layers.map(l => l.id)), last = () => n.layers.at(-1), tune = () => n.layers.filter(l => l.role !== 'amb').at(-1), change = (l, f) => { n = edit(n, l.id, f); if (!changed.includes(l.id)) changed.push(l.id); };
+  const added = [], removed = [], changed = [], before = new Set(state.layers.map(l => l.id)), at = () => n.layers.find(l => l.id === focus), last = () => at() || n.layers.at(-1), tune = () => at() || n.layers.filter(l => l.role !== 'amb').at(-1), change = (l, f) => { n = edit(n, l.id, f); if (!changed.includes(l.id)) changed.push(l.id); };
 
   // Für den ganzen Loop
-  if (eat(/(alles|alle)( wieder)? (weg|raus|löschen)|neu anfangen|(noch mal )?von vorne?|reset|zurücksetzen|neustart|neuer (beat|loop|song)|alles neu/, () => { removed.push(...before); n = { ...n, layers: [], playing: false, picked: false, style: null }; hit('LEER'); hint = 'Alles leer. Sag den ersten Sound.'; }));
+  if (eat(/(alles|alle)( wieder)? (weg|raus|löschen)|neu anfangen|(noch mal )?von vorne?|reset|zurücksetzen|neustart|neuer (beat|loop|song)|alles neu/, () => { removed.push(...before); n = { ...n, layers: [], playing: false, picked: false, style: null, tone: 0, swing: null }; hit('LEER'); hint = 'Alles leer. Sag den ersten Sound.'; }));
   else if (eat(/rückgängig|doch nicht|(das|den|die)? ?letzten?s?( sound| spur| instrument| klang)?( wieder)? (weg|raus|löschen)/, () => {}) || (short && /^ (das |den |die )?(wieder )?(weg|raus)( damit)? $/.test(t) && (t = ' '))) { if (last()) { hit('OHNE ' + last().base.toUpperCase()); removed.push(last().id); n = drop(n, [last().id]); } }
   eat(/alles( wieder)? (an|rein|zurück|dazu)|alle( wieder)? (an|rein|dazu)/, () => { for (const l of n.layers) if (l.mute) change(l, { mute: false }); hit('ALLES REIN'); });
   eat(/drop|dropp?en?|abriss|bassdrop/, () => { dropNow = true; hit('DROP'); });
@@ -120,7 +136,7 @@ export function understand(text, state) {
   found.sort((a, b) => a.at - b.at); for (let i = found.length - 1; i > 0; i--) if (found[i].def === found[i - 1].def && /^[\s-]*$/.test(t.slice(found[i - 1].end, found[i].at).replace(/_/g, ''))) found.splice(i, 1);   // „bumm bumm“ ist eine Kick
   // Stil: „Techno-Kick“ gilt für diesen Sound, „Techno“ allein für den ganzen Loop
   for (const [id, re] of GENRE_WORDS) for (const m of all(new RegExp(re.source, 'gu'), t)) { if (t.slice(m.at, m.end).includes('_')) continue; const nxt = found.find(f => f.at >= m.end), gap = nxt && t.slice(m.end, nxt.at), prev = found.filter(f => f.end <= m.at).at(-1), wie = prev && /^[\s_-]*(wie )?(im|in|bei|beim|aus dem|vom|a la)\s+$/.test(t.slice(prev.end, m.at)); t = blank(t, m); hits++;
-    if (nxt && !/\b(mit|und)\b/.test(gap)) nxt.style = id; else if (wie) prev.style = id; else { const g = GENRES[id]; n = { ...n, style: id, bpm: g.bpm, layers: n.layers.map(l => ({ ...l, style: null, grid: null })) }; changed.push(...n.layers.map(l => l.id)); says.push(`${g.name.toUpperCase()} ${g.bpm}`); if (!found.length && !n.layers.length) hint = `${g.name}, ${g.bpm} BPM. Jetzt der erste Sound: ${suggest(n).replace('Als Nächstes vielleicht ', '').replace('?', '')}?`; } }
+    if (nxt && !/\b(mit|und)\b/.test(gap)) nxt.style = id; else if (wie) prev.style = id; else { const g = GENRES[id]; n = { ...n, style: id, bpm: g.bpm, swing: null, layers: n.layers.map(l => ({ ...l, style: null })) }; changed.push(...n.layers.map(l => l.id)); says.push(`${g.name.toUpperCase()} ${g.bpm}`); if (!found.length && !n.layers.length) hint = `${g.name}, ${g.bpm} BPM. Jetzt der erste Sound: ${suggest(n).replace('Als Nächstes vielleicht ', '').replace('?', '')}?`; } }
   if (!state.layers.length && !n.style) { const s = found.find(f => f.style)?.style || (found.some(f => f.def.role === 'riff') ? 'rock' : found.some(f => f.def.inst[0] === 'acid') ? 'techno' : null); if (s) n = { ...n, style: s, bpm: GENRES[s].bpm }; }
 
   // Satzteile: In jedem steht, was mit den Sounds darin passieren soll
@@ -156,6 +172,8 @@ export function understand(text, state) {
   if (!heard) {
     eat(/(ander(e[nrs]?)|neue[nrs]?) (muster|rhythmus|pattern|takt)|spiel\w* .*anders/, () => { if (tune()) { change(tune(), reroll(tune())); hit('NEUES MUSTER'); } }); eat(/(ander(e[nrs]?)|neue[nrs]?) (klang|sound|instrument)/, () => { if (tune()) { change(tune(), resound(n, tune())); hit('ANDERER KLANG'); } });
     for (const [re, f, w] of [[/tiefer/, { pitch: -1 }, 'TIEFER'], [/höher/, { pitch: 1 }, 'HÖHER'], [/kürzer/, { len: -1 }, 'KÜRZER'], [/länger/, { len: 1 }, 'LÄNGER'], [/(mehr|mit) hall|halliger/, { room: 1 }, 'MEHR HALL'], [/(weniger|kein|ohne) hall|trockener/, { room: -1 }, 'TROCKENER'], [/(mehr|mit) echo/, { echo: 1 }, 'MEHR ECHO'], [/(mehr|dichtere) noten|dichter/, { speed: 1 }, 'DICHTER'], [/weniger noten/, { speed: -1 }, 'WENIGER NOTEN']]) eat(re, () => { if (last()) { change(last(), l => bend(l, f)); hit(w); } });
+    // Ist eine Spur offen, meinen „lauter“, „härter“ und „dunkler“ sie und nicht den ganzen Loop
+    if (at()) for (const [re, f, w] of [[/lauter/, { vol: 1.3 }, 'LAUTER'], [/leiser/, { vol: .75 }, 'LEISER'], [/nicht so hart|weicher|sanfter/, { hard: -1 }, 'WEICHER'], [/härter|krasser|aggressiver/, { hard: 1 }, 'HÄRTER'], [/nicht so dunkel|heller/, { dark: -1 }, 'HELLER'], [/dunkler|düsterer/, { dark: 1 }, 'DUNKLER'], [/schneller/, { speed: 1 }, 'DICHTER'], [/langsamer|ruhiger/, { speed: -1 }, 'RUHIGER']]) eat(re, () => { change(at(), l => bend(l, f)); hit(w); });
     eat(/nicht so schnell|langsamer/, () => { n.bpm = clamp(n.bpm - 8, 60, 200); hit(n.bpm + ' BPM'); }) || eat(/nicht so langsam|schneller/, () => { n.bpm = clamp(n.bpm + 8, 60, 200); hit(n.bpm + ' BPM'); });
     eat(/lauter/, () => { n.vol = clamp(n.vol + .2, 0, 1.2); hit('LAUTER'); }) || eat(/leiser/, () => { n.vol = clamp(n.vol - .2, .1, 1.2); hit('LEISER'); });
     eat(/nicht so hart|weicher|sanfter/, () => { n.hard = clamp(n.hard - .25); hit('WEICHER'); }) || eat(/härter|krasser|aggressiver/, () => { n.hard = clamp(n.hard + .25); hit('HÄRTER'); });
@@ -164,7 +182,7 @@ export function understand(text, state) {
   }
   eat(/(\d{2,3})\s*(bpm|beats)?/, m => { const v = +m[1]; if (v >= 60 && v <= 200) { n.bpm = v; hit(v + ' BPM'); if (!n.layers.length) hint ||= `${v} BPM. Jetzt der erste Sound.`; } });
 
-  if (!hits && /(?:^|\s)(überrasch\w*|irgendwas|zufall|zufällig\w*|was neues|such du|egal)\b/.test(t)) return understand(suggest(n).match(/„([^“]+)“/)?.[1] || 'Percussion', state);
+  if (!hits && /(?:^|\s)(überrasch\w*|irgendwas|zufall|zufällig\w*|was neues|such du|egal)\b/.test(t)) return understand(suggest(n).match(/„([^“]+)“/)?.[1] || 'Percussion', state, focus);
   if (!hits) { unknown = true; const ex = suggest(n).replace('Als Nächstes vielleicht ', '').replace('?', ''); hint = tokens(text).length > 3 || /\b(beat|song|track|musik|lied)\b/.test(t) ? `Sag mir einzelne Sounds statt eines ganzen Songs, zum Beispiel ${ex}.` : `Den Sound kenne ich nicht. Versuch zum Beispiel ${ex}.`; sign = ''; }
   else if (dropNow && !n.layers.length) { dropNow = false; hint = 'Erst ein paar Sounds, dann gibt es einen Drop.'; }
   const fresh = added.map(id => n.layers.find(l => l.id === id)).filter(Boolean); if (hits && !says.includes('PAUSE') && n.layers.length) n.playing = true;

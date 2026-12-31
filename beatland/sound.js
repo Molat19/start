@@ -81,8 +81,8 @@ export class Sound {
   // Regler einer Spur nach ihren Eigenschaften stellen und ihr Muster ausrechnen
   tune(L, l, st) {
     const f = l.feel || {}, now = this.ctx.currentTime, ease = (a, v, s = .04) => a.setTargetAtTime(v, now, s), hard = f.hard || 0, dark = f.dark || 0, room = ROOM[l.role] || 0, dull = DULL[l.role] || 1700, r = rng(l.snd), q = rng(hash(l.snd + 'q')), pick = (a, g = r) => a[Math.floor(g() * a.length)], S = styleOf(l, st), gloomy = S === 'darktrap' || dark > 0;
-    if (L.l.inst !== l.inst && L.need !== l.inst && !['lab', '808', 'acid'].includes(l.inst)) { L.l = l; this.fetch(L); } L.l = l; L.pat = pattern(l, st); L.sh.curve = hard > 0 ? curve(1 + hard * 2.6) : null; ease(L.lp.frequency, (dark > 0 ? dull * (dark > 1 ? .55 : 1) : 20000) * (hard < 0 ? .75 : 1) * (hard < 0 && dark <= 0 ? .16 : 1)); L.hs.gain.value = dark < 0 ? -5 * dark : 0;
-    ease(L.out.gain, l.mute ? 0 : (l.vol ?? 1) * (hard > 0 ? .8 : 1)); ease(L.room.gain, f.room > 0 ? room * 1.5 + .35 * f.room : f.room < 0 ? 0 : room); ease(L.echo.gain, clamp((ECHO[l.role] || 0) + (f.echo || 0) * .38));
+    if (L.l.inst !== l.inst && L.need !== l.inst && !['lab', '808', 'acid'].includes(l.inst)) { L.l = l; this.fetch(L); } L.l = l; L.pat = pattern(l, st); L.sh.curve = hard > 0 ? curve(1 + hard * 2.6) : null; const D = clamp(dark), H = clamp(-hard); ease(L.lp.frequency, 20000 * (dull / 20000) ** D * .55 ** clamp(dark - 1) * (dark > 0 ? 1 - .25 * H : .12 ** H)); L.hs.gain.value = dark < 0 ? -5 * dark : 0;
+    ease(L.out.gain, l.mute ? 0 : (l.vol ?? 1) * (hard > 0 ? .8 : 1)); ease(L.room.gain, f.room > 0 ? room * (1 + .5 * clamp(f.room)) + .35 * f.room : room * (1 - clamp(-(f.room || 0)))); ease(L.echo.gain, clamp((ECHO[l.role] || 0) + (f.echo || 0) * .38));
     // der berechnete Synth hat für jede Spur einen anderen Charakter
     L.synth = { ratio: gloomy ? pick([3.52, 2.76, 1.41, 5.4, 7.07]) : pick([1, 2, 2, 3, 4, 5, .5]), index: .5 + r() * 2.4, dur: (gloomy ? 1.6 + r() * 1.2 : .45 + r() * .8) * (f.len < 0 ? .5 : f.len > 0 ? 1.8 : 1), twin: r() < .4 ? (gloomy ? -22 : 7) : 0, up: r() < .25 ? 12 : 0 };
     L.low = { from: 1.5 + q() * 2, tail: (.2 + q() * .4) * (f.len < 0 ? .3 : 1), cut: .7 + q() * .9, wave: pick(['sawtooth', 'sawtooth', 'square', 'triangle'], q) }; L.stab = { wave: pick(['sawtooth', 'sawtooth', 'square']), open: .6 + r() * .9 }; L.rate = f.pitch < 0 ? .82 ** -f.pitch : f.pitch > 0 ? 1.2 ** f.pitch : 1;
@@ -183,7 +183,7 @@ export class Sound {
 
   // Neuer Zustand: neue Spuren kommen auf der nächsten Eins dazu, entfernte gehen sofort
   set(st) {
-    const now = this.ctx.currentTime, was = this.st, ease = (a, v, s = .15) => a.setTargetAtTime(v, now, s), song = `${st.seed}|${st.style}`, moved = this.song !== song, empty = !this.tracks.size; this.st = st; this.song = song;
+    const now = this.ctx.currentTime, was = this.st, ease = (a, v, s = .15) => a.setTargetAtTime(v, now, s), song = `${st.seed}|${st.style}|${st.tone}`, moved = this.song !== song, empty = !this.tracks.size; this.st = st; this.song = song;
     const keep = new Set(st.layers.map(l => l.id)); for (const [id, L] of this.tracks) if (!keep.has(id)) this.off(id, L); for (const l of st.layers) { const L = this.tracks.get(l.id); if (!L) this.tracks.set(l.id, this.track(l, st)); else if (L.l !== l || moved) this.tune(L, l, st); }
     ease(this.out.gain, st.vol); const wo = WORLDS[st.world] || WORLDS.regen, four = st.style === 'house' || st.style === 'techno'; this.ambient(st.layers.filter(l => l.role === 'amb' && !l.mute), st.playing);
     ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5); ease(this.bassIn.gain, .97 + st.hard * .8); ease(this.bassOut.gain, four ? .44 : .20); ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6)); ease(this.delay.delayTime, 60 / st.bpm * .75, .05);
@@ -197,7 +197,9 @@ export class Sound {
     const now = this.ctx.currentTime, v = { ...quiet }, ease = (a, x) => a.setTargetAtTime(x, now, .5); for (const x of l) if (on) v[x.inst] = Math.min(2, (v[x.inst] || 0) + (x.vol ?? 1)); const f = l.find(x => x.inst === 'regen')?.feel || {};
     ease(this.weather.gain, .20 * v.regen); ease(this.rainF.frequency, f.dark > 0 ? 180 : f.dark < 0 ? 900 : 420); ease(this.wind.g.gain, .42 * v.wind); ease(this.sea.g.gain, .17 * v.meer); ease(this.swell.gain, .13 * v.meer); ease(this.night.g.gain, .11 * v.grillen); ease(this.crackle.g.gain, .6 * v.vinyl); ease(this.fire.g.gain, .55 * v.feuer);
   }
-  duck(on) { this.talk.gain.setTargetAtTime(on ? .16 : 1, this.ctx.currentTime, on ? .06 : .25); }
+  duck(v) { this.talk.gain.setTargetAtTime(v, this.ctx.currentTime, v < 1 ? .06 : .25); }                  // 1 ist normal, kleiner ist leiser, solange jemand spricht
+  // Eine Note oder einen Schlag sofort hören, während man malt
+  tap(id, e) { const L = this.tracks.get(id); if (L?.ready && L.on !== undefined && e) { if (!L.on) L.out.gain.value = L.l.vol ?? 1; this.play({ ...L, l: { ...L.l, id: 0 } }, { ...e, sub: 1 }, this.ctx.currentTime + .01, 15 / this.st.bpm); } }
   // Drop auf Knopfdruck: einen Takt lang fallen Schlagzeug und Bass weg, dann kommt alles auf einmal zurück. Liefert die Sekunden bis dahin.
   drop() { const bar = Math.floor((this.i + 15) / 16); this.gap = bar; return Math.max(0, this.next + ((bar + 1) * 16 - this.i) * 15 / this.st.bpm - this.ctx.currentTime); }
   // Der Takt steht fest. Kommt das Gerät nicht nach, plant es weiter voraus und lässt verpasste Sechzehntel aus, statt den Beat zu verschieben.
@@ -210,7 +212,7 @@ export class Sound {
   step(i, t0) {
     const st = this.st, bar = Math.floor(i / 16), s = i % 16, d = 15 / st.bpm, gap = bar === this.gap; this.hit(t0, 'step', s + (bar % 4) * 16);
     if (!s) { for (const [id, L] of this.tracks) if (!L.on && (L.ready || t0 > L.limit)) { L.on = true; this.hit(t0, 'in', 1, id); } if (gap) { this.noise(t0, d * 16, 300, 7000, .3, this.talk); this.hit(t0, 'riser', d * 16); } if (bar === this.gap + 1) this.impact(t0); }
-    for (const L of this.tracks.values()) { if (!L.on || L.l.mute || gap && (DRUMS.includes(L.l.role) || L.l.role === 'bass')) continue; const swing = (GENRES[styleOf(L.l, st)]?.swing || 0) * (s % 2) * d; if (L.pat.hold) { if (s % 8 === 0) this.hit(t0, 'lay', .5, L.l.id); } else for (const e of L.pat.bars[bar % 4]) if (e.s === s) this.play(L, e, t0 + swing, d); }
+    for (const L of this.tracks.values()) { if (!L.on || L.l.mute || gap && (DRUMS.includes(L.l.role) || L.l.role === 'bass')) continue; const swing = (st.swing ?? GENRES[styleOf(L.l, st)]?.swing ?? 0) * (s % 2) * d; if (L.pat.hold) { if (s % 8 === 0) this.hit(t0, 'lay', .5, L.l.id); } else for (const e of L.pat.bars[bar % 4]) if (e.s === s) this.play(L, e, t0 + swing, d); }
   }
   // Kurz reinhören, für die Klangliste: genau so würde die Spur klingen, ein Takt lang
   async taste(l, st) {

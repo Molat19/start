@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { understand, fromAI, fromEntry, addSound, nextWorld, goTo, learn, layer, edit, step, reroll, resound, drop, suggest, START, MAX, MENU, KNOWN, spoken } from './words.js';
-import { pattern, cells, gridOf, songOf, ROLES, DRUMS } from './loop.js';
+import { understand, fromAI, fromEntry, addSound, nextWorld, goTo, learn, layer, edit, step, paintStep, paintNote, swap, offers, reroll, resound, drop, suggest, START, MAX, MENU, KNOWN, spoken } from './words.js';
+import { pattern, cells, gridOf, notesOf, songOf, SCALES, ROLES, DRUMS, TONAL } from './loop.js';
 import { partsOf, partName, stuffOf, EXTRA } from './teile.js';
 import { label } from './atoms.js';
 import { WORLDS, WORLD_IDS, GROUPS } from './worlds.js';
@@ -84,3 +84,25 @@ test('Claude liefert nur Wörter, die durch denselben Parser gehen', () => {
 });
 test('Gleicher Start, gleicher Loop. Anderes Salz, anderer Loop', () => { assert.deepEqual(say('Kick', 'Geige').next, say('Kick', 'Geige').next); assert.notEqual(understand('Geige', { ...START, salt: 9 }).next.layers[0].seed, understand('Geige', START).next.layers[0].seed); const l = five.layers[4]; assert.ok(resound(five, l).inst); });
 test('Gesprochen oder getippt', () => { assert.ok(spoken('', 'tiefe Kick und Snare')); assert.ok(!spoken('tief', 'tiefe')); assert.ok(!spoken('', 'tiefe Kick und', 'insertFromPaste')); });
+
+test('Eigene Melodie: gemalte Töne spielen in allen Takten und bleiben in der Tonart', () => {
+  for (const word of ['Klavier', 'Arpeggio', '808', 'Chor', 'Akkorde', 'Gitarrenriff']) for (const dir of ['Trap', 'House', 'Techno', 'Rock']) for (const word2 of ['', 'tiefer', 'höher']) {
+    let s = say(dir, word).next; if (word2) s = understand(word2, s, 1).next; for (let i = 0; i < 16; i++) s = paintNote(s, 1, i, i % 2 ? null : i / 2 - 2); const l = s.layers[0], p = pattern(l, s), { root, scale } = songOf(s), fit = new Set([...scale.map(x => (x + root) % 12)]);
+    assert.ok(TONAL.includes(l.role)); assert.deepEqual(notesOf(l, p), l.notes); for (const b of p.bars) { assert.deepEqual(b.map(e => e.s), [0, 2, 4, 6, 8, 10, 12, 14]); for (const e of b) { assert.ok(e.n.every(n => n > 15 && n < 110), `${word} ${e.n}`); if (l.role !== 'riff') assert.ok(e.n.every(n => fit.has(((n % 12) + 12) % 12)), `${dir} ${word} ${word2}: ${e.n}`); assert.ok(e.len > 0); } }
+  }
+  const s = paintNote(say('Klavier').next, 1, 0, 4), up = paintNote(s, 1, 0, 5), at = x => pattern(x.layers[0], x).bars[0].find(e => e.s === 0).n[0]; assert.ok(at(up) > at(s), 'höher gemalt klingt höher');
+});
+test('Das Raster zeigt, was wirklich läuft, und ein Tipp ändert nur einen Schritt', () => {
+  for (const l of five.layers) { const p = pattern(l, five), g = gridOf(l, p), first = p.bars.find(b => b.length); assert.deepEqual(g.map((v, i) => v ? i : -1).filter(i => i >= 0), first.map(e => e.s)); const s = paintStep(five, l.id, 5, !g[5]), h = gridOf(s.layers.find(x => x.id === l.id), pattern(s.layers.find(x => x.id === l.id), s)); assert.deepEqual(h.filter((v, i) => v !== g[i]).length, 1); }
+  const s = { ...five, layers: five.layers.map(l => ({ ...l, grid: Array(16).fill(0) })) }; assert.ok(pattern(s.layers[0], s).bars.every(b => !b.length), 'geleert ist still');
+});
+test('Gemaltes übersteht den Stilwechsel, ein neues Muster ersetzt es', () => { let s = paintNote(five, 5, 3, 2); s = paintStep(s, 1, 5, 1); const grid = s.layers[0].grid, notes = s.layers[4].notes; s = understand('Techno', s).next; assert.equal(s.layers[0].grid, grid); assert.equal(s.layers[4].notes, notes); s = understand('anderes Muster', s, 5).next; assert.equal(s.layers[4].notes, null); assert.equal(s.layers[0].grid, grid); });
+test('Tauschen: anderer Klang, gleiche Stelle in der Welt, gleiche Melodie', () => {
+  const s = paintNote(five, 5, 3, 2), old = s.layers[4], part = old.part, n = swap(s, 5, fromEntry({ n: 'Flügel', id: 'fluegel', g: 'Tasten', a: 'inst' })), l = n.layers[4]; assert.equal(l.inst, 'fluegel'); assert.equal(l.name, 'Flügel'); assert.equal(l.role, old.role); assert.equal(l.notes, old.notes); assert.equal(l.part, part); assert.equal(n.layers.length, 5);
+  for (const d of Object.values(MENU).flat()) for (const x of s.layers) { const m = swap(s, x.id, d); assert.equal(m.layers.length, 5); assert.equal(new Set(m.layers.map(y => y.id)).size, 5); assert.ok(m.layers.every(y => y.part && y.id < m.next)); assert.equal(new Set(m.layers.map(y => y.part)).size, 5, d.name); m.layers.forEach(y => pattern(y, m)); }
+});
+test('Tonart: zwölf halbe Töne höher ist wieder am Anfang', () => { const k = Array.from({ length: 13 }, (_, tone) => songOf({ ...five, tone })); assert.equal(new Set(k.map(x => x.key)).size, 12); assert.equal(k[0].root, k[12].root); assert.ok(k.every(x => x.root >= 29 && x.root <= 40)); });
+test('Vorschläge zum Antippen: Jeder bringt genau einen neuen Sound, nichts doppelt', () => {
+  let s = structuredClone(START); for (let i = 0; i < MAX; i++) { const o = offers(s); assert.ok(o.length > 3, `${i}: ${o}`); assert.equal(new Set(o).size, o.length); for (const t of o) assert.equal(understand(t, s).added.length, 1, t); s = understand(o[0], s).next; } assert.equal(s.layers.length, MAX);
+});
+test('Ist ein Sound offen, meinen „tiefer“ und „lauter“ ihn', () => { const f = (t, id) => understand(t, five, id).next.layers.map((l, i) => l === five.layers[i] ? 0 : l.id).filter(Boolean); for (const t of ['tiefer', 'mehr Hall', 'lauter', 'härter', 'dunkler', 'anderes Muster', 'dichter']) assert.deepEqual(f(t, 2), [2], t); assert.equal(understand('lauter', five, 2).next.vol, five.vol); assert.ok(understand('lauter', five).next.vol > five.vol); });

@@ -19,22 +19,35 @@ Sagt man einen anderen Ort, läuft der Loop weiter und die Welt baut sich dort n
 
 Dann `http://localhost:8000` in Chrome, Edge oder Safari öffnen. Das Mikrofon geht nur über `localhost` oder `https`.
 
-Der runde Knopf neben dem Textfeld ist das Mikro. Steht Text im Feld, wird er zum Pfeil und schickt ab. Hat der Browser keine
-Spracherkennung, geht am Handy das Mikro auf der Tastatur: Nach dem Diktat geht es von allein los.
-Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Google.
+Am iPhone macht der Stummschalter Webseiten stumm. Darum läuft dort `still.mp3` mit, eine leere Aufnahme: So zählt die Seite als Musik.
+
+## Bedienung
+
+Alles geht auf drei Wegen: antippen, schreiben oder sagen.
+
+- Unten stehen Sounds zum Antippen, vorn die, die noch fehlen. „Alle Klänge“ zeigt die ganze Liste mit Suche: antippen spielt vor, „Dazu“ nimmt den Klang mit.
+- Jede Zeile im Loop ist ein Sound. Der Punkt links macht ihn an und aus, der Name öffnet ihn.
+- Offener Sound, **Muster**: Bei Trommeln malt man Schläge ins Raster, bei allem mit Tönen eine Melodie, oben ist höher. Schiefe Töne gibt es nicht, und die Melodie wandert mit den Akkorden. „Würfeln“ macht ein neues Muster, „Leeren“ ein leeres.
+- Offener Sound, **Klang**: Regler für Lautstärke, Tonhöhe, Klang, Härte, Hall, Echo, Dichte und Tonlänge. Doppelt auf einen Regler tippen stellt ihn zurück. „Tauschen“ wechselt den Klang im laufenden Loop, Muster und Teil der Welt bleiben.
+- Die BPM-Zahl oben öffnet den ganzen Loop: Stil, Tempo, Lautstärke, Härte, Klang, Schwung, Tonart.
+- Der Pfeil oben nimmt jede Änderung zurück, bis zu achtzig Schritte. „Wiederholen“ holt sie wieder.
+- Der Ort oben links wechselt die Welt. Ein Tipp in die Landschaft blendet alles andere aus.
+- Der rote Regler unten rechts: drehen macht den Loop härter, drücken macht den Drop.
+
+Das Mikro bleibt an, bis man es wieder antippt oder „Fertig“ sagt. Nach jedem Satz passiert sofort etwas, solange man spricht wird der Loop
+leiser. Nach einer Minute ohne ein Wort geht es von allein aus. Ist ein Sound offen, gelten „tiefer“ oder „mehr Hall“ für ihn.
+Steht Text im Feld, wird das Mikro zum Pfeil und schickt ab. Hat der Browser keine Spracherkennung, geht am Handy das Mikro auf der
+Tastatur: Nach dem Diktat geht es von allein los. Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Google.
 
 ## Was es versteht
 
-- Sounds: „Kick“, „Snare mit Hall“, „schnelle Hi-Hats“, „dunkle 808“, „Geige“, „Sitar“, „Regen“, „Herzschlag“. Der Knopf „Klänge“ zeigt alle, antippen spielt sie vor.
+- Sounds: „Kick“, „Snare mit Hall“, „schnelle Hi-Hats“, „dunkle 808“, „Geige“, „Sitar“, „Regen“, „Herzschlag“. „Alle Klänge“ zeigt die Liste.
 - Mehrere auf einmal: „Kick, Snare und Klavier“. Bis zu zwölf Sounds laufen zusammen.
 - Eigenschaften: tief, hoch, dunkel, hell, hart, weich, schnell, langsam, kurz, lang, leise, laut, „mit Hall“, „mit Echo“
 - Ändern: „Geige lauter“, „andere Snare“, „anderes Muster für die Kick“, „nur Chor“, „Hi-Hats stumm“, „Geige raus“, „alles weg“
-- Der ganze Loop: „schneller“, „145“, „härter“, „dunkler“, „Drop“, „Pause“, „Weiter“
-- Stil: „Techno“ stellt Tempo und Muster aller Spuren um, „Techno-Kick“ nur die eine. Es gibt Trap, Dark Trap, Drill, House, Techno und Rock.
-- Orte: „nach Tokio“, „auf dem Schiff“, „anderer Ort“. Der Knopf „Orte“ zeigt alle.
-
-Antippen einer Zeile im Loop öffnet ihr Muster: sechzehn Schritte zum An- und Ausschalten, anderes Muster, anderer Klang,
-lauter, leiser, stumm, raus.
+- Der ganze Loop: „schneller“, „145“, „härter“, „dunkler“, „Drop“, „Pause“, „Weiter“, „Rückgängig“
+- Stil: „Techno“ stellt Tempo und Muster aller Spuren um, selbst Gemaltes bleibt. „Techno-Kick“ gilt nur für die eine. Es gibt Trap, Dark Trap, Drill, House, Techno und Rock.
+- Orte: „nach Tokio“, „auf dem Schiff“, „anderer Ort“
 
 Beschreibungen ganzer Songs nimmt es nicht an, es bittet dann um einzelne Sounds. Kennt es einen Klang nicht, kann Claude ihn in
 bekannte Sounds übersetzen, wenn die Seite in Claude läuft und man das erlaubt.
@@ -68,7 +81,7 @@ liegen nicht im Repo.
 | `klang.js` | lädt die Klangbibliothek und berechnet eigene Drums |
 | `klaenge.js` | wie man die Instrumente nennt und was sie im Loop spielen |
 | `world.js` | lässt die Teile wachsen und zeichnet sie (WebGL 2, keine Bibliothek) |
-| `app.js` | verbindet Mikrofon, Knopf, Loop-Anzeige, Klang und Bild |
+| `app.js` | Bedienung: verbindet Mikrofon, Tippen, Regler, Klang und Bild |
 
 Tests: `node --test words.test.mjs klang.test.mjs`
 

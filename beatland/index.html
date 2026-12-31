@@ -13,15 +13,21 @@
 html, body { height: 100%; }
 body { margin: 0; color-scheme: dark; background: #070304; color: var(--ink); font: 300 20px/1.25 Saira, 'Arial Narrow', sans-serif; overflow: hidden; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-header { position: fixed; inset: 0 0 auto; padding: max(14px, env(safe-area-inset-top)) 18px 46px var(--edge); background: linear-gradient(rgb(5 7 10 / .62), rgb(5 7 10 / .34) 48%, transparent); display: flex; align-items: center; gap: 14px; pointer-events: none; }
+header { position: fixed; inset: 0 0 auto; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 46px var(--edge); background: linear-gradient(rgb(5 7 10 / .62), rgb(5 7 10 / .34) 48%, transparent); display: flex; align-items: center; gap: 4px; pointer-events: none; transition: opacity .5s; }
 header > * { pointer-events: auto; }
-#state { margin: 0; text-shadow: 0 0 10px #000, 0 0 3px #000; } #state b { font-weight: 500; font-size: 26px; display: block; line-height: 1.05; }
-#state span { color: #e2d6d5; font-size: 18px; }
-#open { margin-left: auto; }
-footer { position: fixed; inset: auto 0 0; padding: 70px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) var(--edge); background: linear-gradient(transparent, rgb(4 1 2 / .56) 90px, rgb(4 1 2 / .84)); pointer-events: none; }
+#open { flex: 1 1 0; text-align: left; padding: 0; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+#open b { font-weight: 500; font-size: 26px; display: flex; align-items: center; gap: 8px; line-height: 1.05; } #place { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#open svg { flex: none; width: 13px; opacity: .7; } #info { color: #e2d6d5; font-size: 18px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#whole { padding: 0 12px; font-size: 20px; white-space: nowrap; text-shadow: 0 0 10px #000; } #whole b { font-weight: 500; }
+.icon { flex: none; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 50%; } .icon svg, #open svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .icon svg { width: 25px; filter: drop-shadow(0 0 5px #000); }
+.icon:disabled { opacity: .35; cursor: default; }
+#play { background: rgb(255 255 255 / .14); } #play svg { fill: currentColor; stroke: none; } #play .b, #play[data-on] .a { display: none; } #play[data-on] .b { display: block; }
+footer { position: fixed; inset: auto 0 0; padding: 70px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) var(--edge); background: linear-gradient(transparent, rgb(4 1 2 / .56) 90px, rgb(4 1 2 / .84)); pointer-events: none; transition: opacity .5s; }
 footer > * { pointer-events: auto; max-width: 860px; margin-inline: auto; }
+/* Tipp in die Landschaft: nur noch sie */
+.bare header, .bare footer { opacity: 0; } .bare header > *, .bare footer > * { pointer-events: none; }
 form { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-#line { flex: 0 0 100%; margin: 0; min-height: 25px; color: var(--ink); text-shadow: 0 0 12px #000, 0 0 4px #000; }
+#line { margin-block: 0 8px; min-height: 25px; color: var(--ink); text-shadow: 0 0 12px #000, 0 0 4px #000; }
 #line button { min-height: 0; padding: 7px 1px; margin: -7px 0; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 4px; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; }
 input[type=text] { font: inherit; font-size: 22px; flex: 1 1 0; width: 0; height: 56px; color: var(--ink); background: none; border: 0; border-bottom: 1.5px solid rgb(255 255 255 / .38); border-radius: 0; padding: 0 2px; outline: none; }
@@ -40,27 +46,49 @@ input[type=text]:focus { border-color: var(--neon); box-shadow: 0 9px 14px -11px
 #drop { position: absolute; inset: 15px; min-height: 0; border-radius: 50%; background: #16090b; font-weight: 500; }
 #drop:active { background: var(--neon); }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-#play, #next, #open, #tune { padding: 0 4px; font-size: 20px; white-space: nowrap; text-shadow: 0 0 10px #000; }
 
-/* Der Loop: eine Zeile je Sound, sechzehn Schritte */
-#loop { list-style: none; margin-block: 0 10px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* Sounds zum Antippen */
+#more { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } #offers { flex: 0 1 auto; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-left: calc(-1 * var(--edge)); padding-left: var(--edge); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 22px; }
+.chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgb(255 255 255 / .34); background: rgb(12 8 10 / .42); font-size: 19px; white-space: nowrap; } .chip:active, .chip[aria-pressed=true] { background: var(--ink); color: #14090b; border-color: var(--ink); }
+#offers .chip::before { content: '+'; margin-right: 7px; font-weight: 500; }
+#tune { flex: none; margin-left: auto; padding: 0 2px; font-size: 19px; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .45); text-underline-offset: 4px; }
+
+/* Der Loop: eine Zeile je Sound. Links an und aus, der Rest öffnet ihn. */
+#loop { list-style: none; margin-block: 0 8px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 44px; max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 #loop[data-up] { mask-image: linear-gradient(transparent, #000 26px); } #loop[data-down] { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } #loop[data-up][data-down] { mask-image: linear-gradient(transparent, #000 26px calc(100% - 26px), transparent); }
-#loop button { width: 100%; min-height: 36px; padding: 0; display: flex; align-items: center; gap: 9px; text-align: left; text-shadow: 0 0 10px #000, 0 0 3px #000; }
-#loop b { font-weight: 300; font-size: 19px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#loop span { flex: 1 9 0; color: var(--dim); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#loop .off b { color: var(--dim); text-decoration: line-through; } #loop .off .steps { opacity: .35; }
-@media (hover: hover) { #loop button:hover b { color: var(--neon); } }
+#loop li { display: flex; align-items: center; }
+.tog { flex: none; width: 40px; height: 40px; min-height: 0; margin-left: -12px; padding: 0; display: grid; place-items: center; } .tog i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 1.5px solid var(--ink); } .tog[aria-pressed=false] i { background: none; border-color: rgb(255 255 255 / .6); }
+.row { flex: 1 1 0; min-height: 40px; padding: 0; display: flex; align-items: center; gap: 9px; text-align: left; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+.row b { font-weight: 300; font-size: 19px; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row span { flex: 1 9 0; color: var(--dim); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.off .row { opacity: .5; }
+@media (hover: hover) { .row:hover b, #open:hover b, #whole:hover, #tune:hover { color: var(--neon); } .chip:hover { border-color: var(--ink); } }
 .steps { flex: none; display: flex; gap: 3px; }
 .steps i { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / .24); } .steps i:nth-child(4n+5) { margin-left: 4px; }
 .steps i.on { background: var(--ink); } .steps i.now { background: rgb(255 255 255 / .62); } .steps i.on.now { background: var(--neon); box-shadow: 0 0 9px 1px var(--neon); opacity: 1 !important; }
 
-/* Ein Sound, geöffnet */
-#edit { margin-bottom: 14px; } #edit > div { display: flex; flex-wrap: wrap; align-items: center; column-gap: 22px; }
-#edit h2 { margin: 0; font-weight: 500; font-size: 22px; flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 10px #000; } #edit h2 span { font-weight: 300; color: var(--dim); }
-#grid { display: grid !important; grid-template-columns: repeat(16, 1fr); gap: 6px !important; margin: 6px 0 8px; }
-#grid button { height: 44px; border-radius: 6px; background: rgb(255 255 255 / .11); } #grid button:nth-child(4n+1) { background: rgb(255 255 255 / .19); }
-#grid button[aria-pressed=true] { background: var(--ink); } #grid button.now { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); } #grid button[aria-pressed=true].now { background: var(--neon); }
-#still { margin: 8px 0; color: var(--dim); }
+/* Ein Sound oder der ganze Loop, geöffnet */
+.panel { margin-bottom: 12px; } .top { display: flex; align-items: center; gap: 4px; } .top h2 { margin: 0; font-weight: 500; font-size: 22px; flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 10px #000; } .top h2 span { font-weight: 300; color: var(--dim); }
+.done { padding: 0 18px; border-radius: 22px; background: var(--ink); color: #14090b; font-weight: 500; }
+.acts { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; } .acts button { padding: 0; } .tabs { display: flex; padding: 3px; border-radius: 22px; background: rgb(255 255 255 / .12); } .tabs button { min-height: 38px; padding: 0 14px; border-radius: 19px; } .tabs button[aria-pressed=true] { background: rgb(255 255 255 / .22); font-weight: 500; }
+#two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; margin: 8px 0; align-items: center; }
+#cells { display: grid; grid-template-columns: repeat(16, 1fr); gap: 5px; touch-action: none; }
+#cells button { height: 52px; min-height: 0; padding: 0; border-radius: 6px; background: rgb(255 255 255 / .11); touch-action: none; } #cells button:nth-child(4n+1) { background: rgb(255 255 255 / .19); }
+#cells button[aria-pressed=true] { background: var(--ink); } #cells button.now { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); } #cells button[aria-pressed=true].now { background: var(--neon); }
+/* Melodie malen: links nach rechts die Schritte, von unten nach oben höher */
+#notes { position: relative; display: grid; grid-template-columns: repeat(16, 1fr); height: 184px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#lines { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; gap: 2px; pointer-events: none; } #lines i { background: rgb(255 255 255 / .09); border-radius: 3px; } #lines .root { background: rgb(255 255 255 / .2); }
+.col { position: relative; border-left: 2px solid transparent; } .col:nth-of-type(4n+2) { border-left-color: rgb(255 255 255 / .26); } .col.now { background: rgb(255 255 255 / .13); } .col:focus-visible { outline: 2px solid var(--ink); }
+.col i { position: absolute; inset-inline: 1px; border-radius: 4px; background: var(--ink); pointer-events: none; } .col.now i { background: var(--neon); }
+#still { margin: 0; color: var(--dim); }
+.rules { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 26px; }
+.rule { display: grid; grid-template-columns: 1fr auto; font-size: 17px; color: #d9cbca; text-shadow: 0 0 8px #000; } .rule input { grid-column: 1 / -1; }
+input[type=range].bar { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: -3px 0 0; background: none; cursor: pointer; touch-action: pan-y; --t: linear-gradient(90deg, rgb(255 255 255 / .24) var(--a), var(--ink) var(--a) var(--b), rgb(255 255 255 / .24) var(--b)); }
+.bar::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--t); } .bar::-moz-range-track { height: 4px; border-radius: 2px; background: var(--t); }
+.bar::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: var(--ink); border: 0; } .bar::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); border: 0; }
+.bar:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; border-radius: 8px; }
+#styles { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 6px 0 10px; }
+#tone { display: flex; align-items: center; gap: 2px; } #key { min-width: 92px; text-align: center; }
 
 dialog { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) var(--edge); border: 0; color: inherit; background: rgb(6 8 10 / .72); backdrop-filter: blur(16px); overflow-y: auto; overscroll-behavior: contain; }
 dialog::backdrop { background: none; }
@@ -77,31 +105,44 @@ section button:hover, section button[aria-current] { color: var(--neon); }
 #count { width: 100%; max-width: 1180px; margin: 0 auto 22px; color: var(--dim); }
 [data-load] { opacity: .5; }
 [hidden] { display: none !important; }
-@media (max-width: 700px) { #loop { grid-template-columns: 1fr; } #grid { grid-template-columns: repeat(8, 1fr); } }
-@media (max-width: 480px) { header { gap: 10px; } #next { display: none; } dialog { font-size: 18px; } #list, #instruments { columns: 2; column-gap: 20px; } section button { font-size: 20px; } #instruments button { font-size: 18px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } #loop button { min-height: 34px; } .steps i { width: 6px; height: 6px; } #edit > div { column-gap: 18px; } }
-@media (max-height: 420px) { #hint { font-size: 15px; } footer { padding-top: 30px; } #loop { max-height: 26vh; } }
+#find { width: 100%; max-width: 1180px; margin: 0 auto 6px; display: block; flex: none; height: 48px; font-size: 20px; }
+@media (max-width: 900px) { #two { grid-template-columns: 1fr; margin: 6px 0 8px; } #edit[data-tab=muster] #rules, #edit[data-tab=klang] #paint, #edit[data-tab=muster] .k, #edit[data-tab=klang] .m { display: none; } }
+@media (min-width: 901px) { .tabs { display: none; } }
+@media (max-width: 700px) { #loop { grid-template-columns: 1fr; } #cells { grid-template-columns: repeat(8, 1fr); gap: 6px; } }
+@media (max-width: 480px) { dialog { font-size: 18px; } #list, #instruments { columns: 2; column-gap: 20px; } section button { font-size: 20px; } #instruments button { font-size: 18px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } .steps i { width: 6px; height: 6px; } .row { min-height: 38px; } .tog { height: 38px; } .acts { column-gap: 18px; } #open b { font-size: 24px; } #whole { padding: 0 8px; } }
+@media (max-width: 350px) { .acts { column-gap: 11px; } .tabs button { padding: 0 11px; } }
+@media (max-height: 720px) and (max-width: 900px), (max-height: 560px) { .editing form, .editing #line { display: none; } }
+@media (max-height: 420px) { #line { font-size: 16px; min-height: 0; margin-bottom: 4px; } footer { padding-top: 26px; } header { padding-bottom: 20px; } #loop { max-height: 24vh; grid-template-columns: 1fr 1fr; } #notes { height: 130px; } #cells { grid-template-columns: repeat(16, 1fr); } #cells button { height: 44px; } #knob { width: 60px; height: 60px; } #drop { inset: 9px; font-size: 16px; } #mic { width: 48px; height: 48px; } #more { margin-bottom: 2px; } input[type=text] { height: 46px; } .rules { grid-template-columns: repeat(4, 1fr); } }
 </style>
 </head>
 <body>
 <canvas id="land" role="img" aria-label="Eine Landschaft, die mit jedem Sound um einen Teil wächst"></canvas>
 <header>
-  <p id="state" aria-live="polite"><b id="place">Beatland</b><span id="info">Noch ist hier nichts.</span></p>
-  <button id="open" type="button" aria-haspopup="dialog">Orte</button>
-  <button id="tune" type="button" aria-haspopup="dialog">Klänge</button>
-  <button id="next" type="button" hidden>Anderer Ort</button>
-  <button id="play" type="button" hidden>Pause</button>
+  <button id="open" type="button" aria-haspopup="dialog" aria-label="Ort wechseln"><b><span id="place">Beatland</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5"/></svg></b><span id="info">Noch ist hier nichts.</span></button>
+  <button id="whole" type="button" aria-expanded="false" aria-label="Der ganze Loop: Tempo, Stil, Tonart"><b id="bpm">140</b> BPM</button>
+  <button id="undo" class="icon" type="button" aria-label="Rückgängig" disabled><svg viewBox="0 0 24 24"><path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-4"/></svg></button>
+  <button id="play" class="icon" type="button" aria-label="Abspielen" disabled><svg viewBox="0 0 24 24"><path class="a" d="M8 5.2v13.6L19 12z"/><path class="b" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
   <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
 </header>
 <footer>
   <ul id="loop" aria-label="Der Loop" hidden></ul>
-  <div id="edit" role="group" aria-labelledby="edit-name" hidden>
-    <div><h2 id="edit-name"></h2><button id="done" type="button">Fertig</button></div>
-    <div id="grid"></div>
-    <p id="still" hidden>Dieser Klang läuft einfach durch.</p>
-    <div><button id="reroll" type="button">Anderes Muster</button><button id="resound" type="button">Anderer Klang</button><button id="quieter" type="button">Leiser</button><button id="louder" type="button">Lauter</button><button id="mute" type="button">Stumm</button><button id="away" type="button">Raus</button></div>
+  <div id="edit" class="panel" role="group" aria-labelledby="edit-name" data-tab="muster" hidden>
+    <div class="top"><button id="mute" class="tog" type="button"><i></i></button><h2 id="edit-name"></h2><button id="done" class="done" type="button">Fertig</button></div>
+    <div id="two">
+      <div id="paint"><div id="cells" role="group" aria-label="Schläge"></div><div id="notes" role="group" aria-label="Melodie"><div id="lines"></div></div><p id="still">Dieser Klang läuft einfach durch.</p></div>
+      <div id="rules" class="rules"></div>
+    </div>
+    <div class="acts"><div class="tabs"><button type="button" data-t="muster">Muster</button><button type="button" data-t="klang">Klang</button></div><button id="reroll" class="m" type="button">Würfeln</button><button id="wipe" class="m" type="button">Leeren</button><button id="swap" class="k" type="button">Tauschen</button><button id="solo" class="k" type="button">Solo</button><button id="away" type="button">Raus</button></div>
   </div>
+  <div id="all" class="panel" role="group" aria-labelledby="all-name" hidden>
+    <div class="top"><h2 id="all-name">Der ganze Loop</h2><button id="all-done" class="done" type="button">Fertig</button></div>
+    <div id="styles" role="group" aria-label="Stil"></div>
+    <div id="all-rules" class="rules"></div>
+    <div class="acts"><div id="tone"><button id="lower" class="icon" type="button" aria-label="Halber Ton tiefer"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button><span id="key" aria-live="polite"></span><button id="higher" class="icon" type="button" aria-label="Halber Ton höher"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button></div><button id="empty" type="button">Alles leeren</button></div>
+  </div>
+  <p id="line"><span id="hint" aria-live="polite">Tipp einen Sound an, schreib oder sprich. Mit jedem wächst ein Teil der Welt.</span> <button id="think" type="button" hidden>Claude fragen</button></p>
+  <div id="more"><div id="offers"></div><button id="tune" type="button" aria-haspopup="dialog">Alle Klänge</button></div>
   <form id="form" autocomplete="off">
-    <p id="line"><span id="hint" aria-live="polite">Sag einen Sound, zum Beispiel „tiefe Kick“. Mit jedem Sound wächst ein Teil der Welt.</span> <button id="think" type="button" hidden>Claude fragen</button></p>
     <input id="say" type="text" aria-label="Welcher Sound soll dazu?" placeholder="Ein Sound oder Instrument" enterkeyhint="go" maxlength="160">
     <button id="mic" type="button" aria-pressed="false" aria-label="Sprechen" data-face="mic"><svg class="m" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><svg class="s" viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
     <div id="knob">
@@ -111,8 +152,8 @@ section button:hover, section button[aria-current] { color: var(--neon); }
     </div>
   </form>
 </footer>
-<dialog id="places" aria-labelledby="places-title"><div><h1 id="places-title">Wohin?</h1><button id="close" type="button">Schließen</button></div><div id="list"></div></dialog>
-<dialog id="sounds" aria-labelledby="sounds-title"><div><h1 id="sounds-title">Klänge</h1><button id="quiet" type="button">Schließen</button></div><p id="count">Lädt.</p><div id="instruments"></div></dialog>
+<dialog id="places" aria-labelledby="places-title"><div><h1 id="places-title">Wohin?</h1><button id="next" type="button">Überrasch mich</button><button id="close" class="done" type="button">Fertig</button></div><div id="list"></div></dialog>
+<dialog id="sounds" aria-labelledby="sounds-title"><div><h1 id="sounds-title">Alle Klänge</h1><button id="quiet" class="done" type="button">Fertig</button></div><input id="find" type="text" aria-label="Klang suchen" placeholder="Suchen, zum Beispiel Flöte" autocomplete="off" enterkeyhint="search"><p id="count">Lädt.</p><div id="instruments"></div></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>
