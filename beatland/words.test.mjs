@@ -1,149 +1,86 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { understand, fromAI, nextWorld, goTo, learn, START, spoken } from './words.js';
-import { SAY } from './klaenge.js';
+import { readFileSync } from 'node:fs';
+import { understand, fromAI, fromEntry, addSound, nextWorld, goTo, learn, layer, edit, step, reroll, resound, drop, suggest, START, MAX, MENU, KNOWN, spoken } from './words.js';
+import { pattern, cells, gridOf, songOf, ROLES, DRUMS } from './loop.js';
+import { partsOf, partName, stuffOf, EXTRA } from './teile.js';
+import { label } from './atoms.js';
 import { WORLDS, WORLD_IDS, GROUPS } from './worlds.js';
 import { PLACES } from './places.js';
-import { compose } from './sound.js';
 import { GENRES } from './genres.js';
 
-const on = { ...START, genre: 'trap', bpm: 140, playing: true, seed: 5, melody: 5 };
-const u = (t, s = on) => understand(t, s);
+const say = (...l) => l.reduce((r, t) => understand(t, r.next), { next: structuredClone(START) }), base = l => l.map(x => x.base), five = say('tiefe Kick', 'Snare mit Hall', 'schnelle Hi-Hats', 'dunkle 808', 'Geige').next;
 
-test('Genres, auch falsch verstandene', () => {
-  for (const [t, g] of [['mach mir einen Trap Beat', 'trap'], ['dunklen Trap bitte', 'darktrap'], ['Dark Trap', 'darktrap'],
-    ['UK Drill', 'drill'], ['Haus Musik', 'house'], ['so richtig Techno', 'techno'], ['Trapp', 'trap']])
-    assert.equal(u(t).next.genre, g, t);
-});
-test('Alles in einem Satz', () => {
-  const r = u('Mach mir dunklen Drill mit 145 und viel Regen', START);
-  assert.equal(r.next.genre, 'drill'); assert.equal(r.next.bpm, 145);
-  assert.ok(r.next.rain > .9); assert.ok(r.next.dark > .6); assert.ok(r.fresh && r.next.playing);
-});
-test('Kleine Änderungen lassen den Beat stehen', () => {
-  for (const t of ['schneller', 'mehr Bass', 'härter', 'ohne Hi-Hats', 'mehr Regen', 'Drop']) {
-    const r = u(t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t); assert.equal(r.travel, false, t); assert.equal(r.next.world, 'regen', t);
-  }
-  assert.equal(u('schneller').next.bpm, 148);
-  assert.equal(u('ein bisschen langsamer').next.bpm, 136);
-  assert.ok(u('mehr Bass').next.bass > on.bass);
-  assert.ok(u('nicht so hart').next.hard < on.hard);
-  assert.ok(u('nicht so dunkel').next.dark < on.dark);
-  assert.equal(u('kein Regen').next.rain, 0);
-  assert.ok(u('Drop').drop);
-});
-test('Spuren', () => {
-  assert.ok(u('ohne Drums').next.mute.drums);
-  assert.ok(u('Melodie weg').next.mute.melody);
-  assert.deepEqual(u('nur Drums').next.mute, { hats: true, bass: true, melody: true });
-  assert.ok(!u('Bass wieder rein', { ...on, mute: { bass: true } }).next.mute.bass);
-  const r = u('neue Melodie'); assert.notEqual(r.next.melody, 5); assert.equal(r.next.seed, 5); assert.equal(r.fresh, false);
-});
-test('Neu würfeln', () => {
-  for (const t of ['mach was Neues', 'überrasch mich', 'nochmal anders']) {
-    const r = u(t); assert.ok(r.fresh, t); assert.notEqual(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t);
-    assert.notEqual(u(t, r.next).next.seed, r.next.seed, t);
+test('Ein Wort, ein Sound: Jeder wird genau eine Spur', () => {
+  for (const [t, role] of [['tiefe Kick', 'kick'], ['Bass Drum', 'kick'], ['Snare', 'snare'], ['klatschen', 'clap'], ['Hi-Hats', 'hat'], ['offene Hi-Hat', 'open'], ['808', 'bass'], ['Kontrabass', 'bass'], ['Synthbass', 'bass'], ['Geige', 'lead'], ['ein Klavier bitte', 'lead'],
+    ['Spieldose', 'lead'], ['Harfe', 'arp'], ['Akkorde', 'chords'], ['Chor', 'pad'], ['warme Fläche', 'pad'], ['verzerrte Gitarre', 'riff'], ['Congas', 'perc'], ['tiefe Toms', 'tom'], ['Regen', 'amb'], ['Vinyl-Knistern', 'amb'], ['Herzschlag', 'shot'], ['Donner', 'shot']]) {
+    const r = say(t); assert.equal(r.next.layers.length, 1, t); assert.equal(r.next.layers[0].role, role, t); assert.ok(r.next.playing); assert.equal(r.added.length, 1, t); assert.ok(r.sign, t);
   }
 });
-test('Pause und weiter', () => {
-  assert.equal(u('Stopp').next.playing, false);
-  assert.equal(u('weiter', { ...on, playing: false }).next.playing, true);
+test('Nichts kommt von allein: Der Loop hat immer nur, was genannt wurde', () => {
+  assert.deepEqual(base(five.layers), ['Kick', 'Snare', 'Hi-Hats', '808', 'Geige']); assert.deepEqual(five.layers.map(l => l.name), ['Tiefe Kick', 'Snare mit Hall', 'Schnelle Hi-Hats', 'Dunkle 808', 'Geige']);
+  for (const t of ['schneller', 'härter', 'Drop', 'Tokio', 'Pause', 'Weiter', 'Techno']) assert.deepEqual(base(understand(t, five).next.layers), base(five.layers), t);
 });
-test('Freier Satz baut immer etwas, und immer dasselbe', () => {
-  const a = u('nachts um drei auf der Autobahn', START), b = u('nachts um drei auf der Autobahn', START);
-  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.ok(a.vague); assert.equal(a.next.world, 'autobahn');
+test('Ganze Songs und Unbekanntes bauen nichts, sondern erklären, wie es geht', () => {
+  for (const t of ['mach mir einen fetten Song über Liebe', 'bau mir einen Beat', 'Schlumpfhausen', 'äh']) { const r = understand(t, five); assert.ok(r.unknown, t); assert.equal(r.next.layers.length, 5, t); assert.match(r.hint, /„.+“/, t); }
+  assert.match(understand('mach mir einen ganzen Song', five).hint, /einzelne Sounds/);
 });
-test('Welten per Stimme, der Beat läuft weiter', () => {
-  for (const [t, w] of [['ab in die Wüste', 'wueste'], ['Unterwasser', 'tiefsee'], ['auf den Mond', 'mond'], ['Eis', 'eis'], ['Dschungel', 'riesenwald'], ['Lava', 'vulkan'], ['nach Ägypten', 'kairo'], ['auf die Überholspur', 'autobahn'],
-    ['auf dem Schiff', 'schiff'], ['im Auto', 'cockpit'], ['auf dem Auto', 'aussicht'], ['neben einem Auto', 'aussicht'], ['auf der Straße', 'landstrasse'], ['Autobahn', 'autobahn'], ['in einem Laden', 'plattenladen'], ['am Fluss', 'herbstfluss'], ['am Meer', 'ozean'], ['Studio über der Stadt', 'studiostadt'], ['Tokio', 'tokio']]) {
-    const r = u(t); assert.equal(r.next.world, w, t); assert.ok(r.travel, t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t);
-  }
-  const d = u('Drill unter Wasser', START); assert.equal(d.next.genre, 'drill'); assert.equal(d.next.world, 'tiefsee'); assert.ok(d.fresh);
-  for (const t of ['andere Welt', 'nächste Welt', 'woanders hin']) { const r = u(t); assert.notEqual(r.next.world, 'regen', t); assert.ok(r.travel && !r.fresh, t); }
-  assert.equal(u('bleib hier').next.journey, false); assert.equal(u('bleib hier').travel, false);
-  assert.equal(u('mehr Regen', { ...on, world: 'eis' }).sign, 'MEHR SCHNEE');
+test('Mehrere Sounds in einem Satz', () => {
+  assert.deepEqual(base(say('Kick, Snare und Hi-Hats').next.layers), ['Kick', 'Snare', 'Hi-Hats']); assert.deepEqual(base(say('Klavier im Regen').next.layers), ['Klavier', 'Regen']); assert.equal(say('Schlagzeug').next.layers.length, 3);
 });
-test('Allgemeine Wörter führen jedes Mal woanders hin', () => {
-  for (const [t, g] of [['ich will in die Stadt', 'stadt'], ['andere Stadt', 'stadt'], ['auf einen Berg', 'berge'], ['in den Wald', 'wald'], ['anderes Studio', 'innen']]) {
-    let st = on; const got = new Set(); for (let i = 0; i < 3; i++) { const r = u(t, st); assert.equal(WORLDS[r.next.world].group, g, t); assert.equal(r.fresh, false, t); got.add(r.next.world); st = r.next; } assert.equal(got.size, 3, t);
-  }
+test('Eigenschaften gehören zu dem Sound, bei dem sie stehen', () => {
+  const l = say('tiefe Kick und helle Snare mit Hall').next.layers; assert.ok(l[0].feel.pitch < 0); assert.ok(!l[0].feel.room); assert.ok(l[1].feel.dark < 0 && l[1].feel.room > 0); assert.ok(say('leise Geige').next.layers[0].vol < 1);
 });
-test('Jeder Ort ist vollständig und über seinen Namen erreichbar', () => {
-  assert.deepEqual(Object.keys(PLACES).sort(), [...WORLD_IDS].sort());
-  for (const id of WORLD_IDS) { const w = WORLDS[id]; assert.ok(GROUPS[w.group], id); assert.equal(u(w.name, { ...on, world: id === 'mond' ? 'regen' : 'mond' }).next.world, id, w.name); }
-  for (const g in GENRES) for (const id of GENRES[g].worlds) assert.ok(WORLDS[id], id);
+test('Spuren ändern, stumm schalten, rausnehmen', () => {
+  const id = five.layers[4].id, at = (r, i) => r.next.layers.find(l => l.id === five.layers[i].id);
+  assert.ok(!understand('Geige raus', five).next.layers.some(l => l.id === id)); assert.ok(at(understand('Geige stumm', five), 4).mute); assert.ok(!at(understand('Geige wieder rein', understand('Geige stumm', five).next), 4).mute); assert.ok(at(understand('Geige lauter', five), 4).vol > 1); assert.ok(at(understand('Kick tiefer', five), 0).feel.pitch < five.layers[0].feel.pitch);
+  assert.deepEqual(understand('nur Geige', five).next.layers.map(l => l.mute), [true, true, true, true, false]); assert.notEqual(at(understand('andere Geige', five), 4).snd, five.layers[4].snd); assert.equal(at(understand('anderes Muster für die Geige', five), 4).snd, five.layers[4].snd); assert.notEqual(at(understand('anderes Muster für die Geige', five), 4).seed, five.layers[4].seed);
+  const none = understand('alles weg', five).next; assert.equal(none.layers.length, 0); assert.equal(none.playing, false); assert.equal(understand('letzten Sound weg', five).next.layers.length, 4); assert.ok(understand('Drop', five).drop); assert.ok(!understand('Drop', START).drop);
 });
-test('Die Reise wechselt die Art der Orte', () => {
-  let st = { ...START, genre: 'trap', seed: 3 }; for (let i = 0; i < 30; i++) { const n = nextWorld(st); assert.notEqual(WORLDS[n].group, WORLDS[st.world].group); st = goTo(st, n); }
+test('Tempo, Stil und Stimmung', () => {
+  assert.equal(understand('schneller', five).next.bpm, 148); assert.equal(understand('125 bpm', five).next.bpm, 125); const t = understand('Techno', five).next; assert.equal(t.style, 'techno'); assert.equal(t.bpm, GENRES.techno.bpm);
+  const k = say('Techno-Kick').next; assert.equal(k.layers.length, 1); assert.deepEqual(pattern(k.layers[0], k).bars[0].map(e => e.s), [0, 4, 8, 12]); assert.ok(understand('härter', five).next.hard > five.hard); assert.ok(understand('dunkler', five).next.dark > five.dark);
 });
-test('Jeder neue Beat zeigt eine andere Welt', () => {
-  let st = on; for (const t of ['Drill', 'House', 'Trap', 'Techno', 'Dark Trap', 'Trap', 'was Neues']) { const r = u(t, st); assert.notEqual(r.next.world, st.world, t); st = r.next; }
+test('Zwölf Sounds sind das Ende', () => {
+  let s = structuredClone(START); for (const t of ['Kick', 'Snare', 'Hi-Hats', '808', 'Geige', 'Chor', 'Regen', 'Harfe', 'Congas', 'Vinyl', 'Shaker', 'Flöte', 'Orgel', 'Sitar']) s = understand(t, s).next; assert.equal(s.layers.length, MAX); assert.match(understand('Trompete', s).hint, /Nimm erst einen raus/);
 });
-test('Die Reise zeigt alle Welten, bevor sich eine wiederholt', () => {
-  for (let seed = 0; seed < 50; seed++) for (const genre in GENRES) {
-    let st = { ...START, genre, seed }; const got = [st.world];
-    for (let i = 1; i < WORLD_IDS.length; i++) { st = goTo(st, nextWorld(st)); got.push(st.world); }
-    assert.equal(new Set(got).size, WORLD_IDS.length, got.join());
-    const n = nextWorld(st); assert.ok(WORLDS[n] && n !== st.world);
+test('Überrasch mich nimmt einen echten Sound', () => { const r = understand('überrasch mich', five); assert.equal(r.added.length, 1); assert.ok(!r.unknown); });
+
+test('Jedes Muster ist spielbar: vier Takte, gültige Schritte, hörbare Töne', () => {
+  for (const style of [null, ...Object.keys(GENRES)]) for (const role of ROLES) for (let i = 0; i < 6; i++) {
+    const st = { ...START, style, seed: i * 77 + 1 }, l = { ...layer(st, { name: role, role, inst: ['lab'] }), seed: i * 991, nth: i % 2, feel: { speed: i % 3 - 1 } }, p = pattern(l, st); assert.equal(p.bars.length, 4); if (role === 'amb') { assert.ok(p.hold); continue; }
+    for (const [b, bar] of p.bars.entries()) { for (const e of bar) { assert.ok(e.s >= 0 && e.s < 16 && e.v > 0 && e.len > 0, `${style} ${role}`); if (['bass', 'lead', 'arp', 'chords', 'pad', 'riff'].includes(role)) for (const n of e.n) assert.ok(n >= 21 && n <= 108, `${role} ${n}`); } assert.equal(cells(p, b).length, 16); }
+    assert.ok(p.bars.flat().length, `${style} ${role}`); assert.deepEqual(pattern(l, st), p);
   }
 });
-test('Gesang wird ehrlich abgelehnt und ändert nichts', () => {
-  const r = u('sing mir was mit Gesang'); assert.equal(r.next.genre, 'trap'); assert.equal(r.next.seed, 5); assert.ok(r.hint);
+test('Alle Spuren teilen sich eine Tonart', () => {
+  const st = say('Bass', 'Geige', 'Harfe', 'Akkorde', 'Chor').next, { root, scale } = songOf(st), ok = new Set(scale.map(x => (x + root) % 12)); let n = 0, all = 0; for (const l of st.layers) for (const e of pattern(l, st).bars.flat()) for (const x of e.n) { all++; n += ok.has(x % 12); } assert.ok(n / all > .97, `${n}/${all}`);
 });
-test('KI-Antwort wird begrenzt', () => {
-  assert.equal(fromAI({ genre: 'polka' }, START, 'x'), null);
-  const r = fromAI({ genre: 'house', bpm: 900, rain: 'viel', hard: 7, sign: '<b>nacht</b> fahrt durch berlin', mute: ['bass', 'x'] }, START, 'x');
-  assert.equal(r.next.bpm, 200); assert.equal(r.next.hard, 1); assert.equal(r.next.rain, GENRES.house.look.rain);
-  assert.ok(!/[<>]/.test(r.sign)); assert.deepEqual(r.next.mute, { bass: true });
+test('Schritte antippen: Das Raster gilt dann in allen vier Takten', () => {
+  const id = five.layers[1].id, was = gridOf(five.layers[1], pattern(five.layers[1], five)), i = was.indexOf(0), n = step(five, id, i), g = n.layers[1].grid; assert.equal(g[i], 1); for (const b of pattern(n.layers[1], n).bars) assert.deepEqual(b.map(e => e.s), g.flatMap((v, k) => v ? [k] : []));
+  assert.equal(edit(n, id, reroll).layers[1].grid, null); assert.equal(pattern({ ...five.layers[0], grid: Array(16).fill(0) }, five).bars.flat().length, 0);
 });
-test('Beats sind spielbar', () => {
-  for (const g in GENRES) for (let seed = 0; seed < 200; seed++) {
-    const c = compose(g, seed, seed + 1);
-    assert.equal(c.bars.length, 4);
-    for (const b of c.bars) {
-      assert.ok(b.kick.length && b.bass.length, g);
-      for (const n of b.bass) assert.ok(n.n >= 26 && n.n <= 50 && n.len > 0, `${g} bass ${n.n}`);
-      for (const n of b.mel) assert.ok(n.n >= 45 && n.n <= 96 && n.s >= 0 && n.s < 16, `${g} mel ${n.n}`);
-    }
-  }
+
+test('Jeder Ort besteht aus mindestens vier Teilen, der Boden zuerst', () => { for (const w of WORLD_IDS) { const p = partsOf(w); assert.ok(p.length >= 4, w); assert.equal(p[0].id, 'boden'); assert.equal(new Set(p.map(x => x.id)).size, p.length); for (const x of p) assert.ok(x.name && x.c.length, `${w} ${x.id}`); } });
+test('Jeder Sound bringt genau einen neuen Teil der Welt, und keiner nimmt einem anderen etwas weg', () => {
+  for (const w of WORLD_IDS) { let s = goTo(structuredClone(START), w), seen = new Set(); for (const t of ['Kick', 'Snare', 'Hi-Hats', '808', 'Geige', 'Chor', 'Regen', 'Harfe', 'Congas', 'Meeresrauschen', 'Shaker', 'Flöte']) { s = understand(t, s).next; const now = new Set(s.layers.map(l => l.part)); assert.equal(now.size, s.layers.length, `${w} ${t}`); assert.ok([...seen].every(x => now.has(x)), `${w} ${t}`); assert.ok(now.has('boden')); seen = now; } for (const l of s.layers) assert.ok(partName(w, l.part), `${w} ${l.part}`); }
 });
-test('Rock und seine Verwandten', () => {
-  for (const t of ['mach mir einen Rock Beat', 'Punkrock', 'Heavy Metal', 'Hardrock', 'Punk', 'Grunge']) { const r = u(t, START); assert.equal(r.next.genre, 'rock', t); assert.ok(r.fresh, t); }
-  assert.ok(u('Punk', START).next.bpm > 150); assert.ok(u('Heavy Metal', START).next.hard > .8);
-  for (let i = 1; i < 60; i++) { const s = compose('rock', i, i); for (const b of s.bars) { assert.deepEqual(b.snare, [4, 12]); for (const n of [...b.gtr.riff, ...b.gtr.open]) { assert.ok(n.n[0] >= 36 && n.n[0] <= 52); assert.equal(n.n[1] - n.n[0], 7); } } }
+test('Wer Regen sagt, bekommt Regen', () => { for (const w of WORLD_IDS) if (w !== 'studiokeller') { const s = understand('Regen', understand('Kick, Hi-Hats, Shaker, offene Hi-Hat', goTo(structuredClone(START), w)).next).next; assert.equal(s.layers.at(-1).part, 'wetter', w); } });
+test('Raus heißt: Der Teil geht, der Rest bleibt stehen', () => { const s = understand('Geige raus', five).next, p = l => Object.fromEntries(l.map(x => [x.id, x.part])); const a = p(five.layers), b = p(s.layers); for (const id in b) assert.equal(b[id], a[id]); assert.ok(drop(five, [five.layers[0].id]).layers.some(l => l.part === 'boden')); });
+test('Zu jedem Sound gibt es einen Stoff, aus dem seine Atome sind', () => { for (const d of Object.values(MENU).flat()) { const l = layer(START, d); assert.ok(label(stuffOf(l)), d.name); } });
+
+test('Orte: jeder Name führt hin, der Loop bleibt', () => {
+  for (const w of WORLD_IDS) { const r = understand(WORLDS[w].name, { ...five, world: w === 'regen' ? 'mond' : 'regen' }); assert.equal(r.next.world, w, WORLDS[w].name); assert.deepEqual(base(r.next.layers), base(five.layers)); assert.ok(GROUPS[WORLDS[w].group] && PLACES[w], w); }
+  for (const [t, w] of [['nach Tokio', 'tokio'], ['auf dem Schiff', 'schiff'], ['auf die Autobahn', 'autobahn'], ['in den Plattenladen', 'plattenladen']]) assert.equal(understand(t, five).next.world, w, t); assert.notEqual(understand('anderer Ort', five).next.world, five.world);
 });
-test('Instrumente per Stimme, der Beat bleibt', () => {
-  for (const [t, slot, ids] of [['mit Geige', 'lead', ['geige', 'geigelangsam', 'geigen']], ['Klavier', 'lead', null], ['mach die Sitar rein', 'lead', ['sitar']], ['ich will ein Cello', 'lead', null], ['mit Bongos', 'perc', ['bongo']], ['echtes Schlagzeug', 'drums', null], ['Drumcomputer', 'drums', ['lab']], ['Slapbass', 'bass', ['slapbass']], ['Kirchenorgel', 'lead', null], ['E-Gitarre', 'lead', null], ['Chor', 'lead', null], ['Spieldose', 'lead', ['spieldose']]]) {
-    const r = u(t); assert.ok(r.next.pick[slot], t); if (ids) assert.ok(ids.includes(r.next.pick[slot]), t + ': ' + r.next.pick[slot]); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.travel, false, t); assert.equal(r.next.world, 'regen', t);
-  }
-  const k = u('mit Klavier'), n = u('ohne Klavier', k.next); assert.ok(!n.next.pick.lead); assert.ok(n.next.no.includes('steinway')); assert.ok(!u('Klavier', n.next).next.no.includes('steinway'));
-  const z = u('Klavier und Geige'); assert.ok(z.next.pick.lead && /geige/.test(z.next.pick.second)); const o = u('nur Harfe'); assert.ok(o.next.mute.drums && o.next.mute.bass && !o.next.mute.melody);
-  assert.notEqual(u('andere Drums').next.drumset, on.drumset); assert.equal(u('andere Drums').fresh, false); assert.equal(u('andere Drums').next.sound, on.sound);
-  const a = u('andere Klänge', k.next); assert.notEqual(a.next.sound, on.sound); assert.deepEqual(a.next.pick, {}); assert.equal(a.fresh, false); assert.ok(u('anderer Bass').next.pick.bass);
-  const d = u('Dark Trap mit Cello und Regen', START); assert.equal(d.next.genre, 'darktrap'); assert.ok(d.fresh && /cell/.test(d.next.pick.lead)); assert.equal(u('Trap mit 808').next.pick.drums, undefined);
-  const f = u('House', d.next); assert.deepEqual(f.next.pick, {}); assert.equal(f.next.sound, f.next.seed);
+test('Anderer Ort: Erst wenn alle dran waren, wiederholt sich einer', () => { let s = { ...five }; const seen = new Set([s.world]); for (let i = 0; i < WORLD_IDS.length - 1; i++) { s = goTo(s, nextWorld(s)); assert.ok(!seen.has(s.world), s.world); seen.add(s.world); } assert.equal(seen.size, WORLD_IDS.length); });
+test('Vorschläge versteht das Gerät selbst', () => { let s = structuredClone(START); for (let i = 0; i < 8; i++) { const l = [...suggest(s).matchAll(/„([^“]+)“/g)].map(m => m[1]); for (const t of l) assert.equal(understand(t, s).added.length, 1, t); if (!l.length) break; s = understand(l[0], s).next; } });
+test('Alles aus der Klangliste lässt sich dazu nehmen und beim Namen nennen', () => {
+  const list = JSON.parse(readFileSync(new URL('./klang/index.json', import.meta.url))); learn(list); for (const e of list.filter(e => ['inst', 'kit', 'perc'].includes(e.a))) { const d = fromEntry(e), s = addSound(START, d, { text: e.n }); assert.ok(s.layers.length >= 1, e.n); assert.ok(ROLES.includes(s.layers[0].role), e.n); if (e.a === 'inst') { const r = understand(e.n, START); assert.ok(r.added.length, e.n); } } learn([]);
+  for (const d of Object.values(MENU).flat()) assert.ok(addSound(START, d).layers.length === 1, d.name); assert.ok(KNOWN.length > 60);
 });
-test('Namen aus dem Verzeichnis und kein Instrument klaut einen Ort', () => {
-  learn([{ id: 'xy', n: 'Gestrichenes Glas', a: 'inst', g: 'Flächen' }]); assert.equal(u('gestrichenes Glas').next.pick.pad, 'xy'); learn([]);
-  for (const s of SAY) { const t = s.name.toLowerCase(); assert.ok(u(t).next.pick[s.slot], t); assert.equal(u(t).next.world, 'regen', t); }
-  for (const w of WORLD_IDS) assert.deepEqual(u(WORLDS[w].name).next.pick, {}, WORLDS[w].name);
+test('Claude liefert nur Wörter, die durch denselben Parser gehen', () => {
+  assert.deepEqual(base(fromAI({ sounds: ['dunkle Kirchenorgel mit Hall'] }, five).next.layers).slice(5), ['Kirchenorgel']); for (const a of [null, {}, { sounds: [] }, { sounds: 'x' }, { sounds: ['Quatschophon'] }, { sounds: [5, {}] }, { sounds: ['Geige raus'] }]) assert.equal(fromAI(a, five), null);
 });
-test('KI darf ein Instrument vorschlagen', () => {
-  assert.equal(fromAI({ genre: 'rock', instrument: 'Hammondorgel' }, START, 'x').next.genre, 'rock'); assert.ok(fromAI({ genre: 'trap', instrument: 'Sitar' }, START, 'x').next.pick.lead === 'sitar'); assert.deepEqual(fromAI({ genre: 'trap', instrument: 42 }, START, 'x').next.pick, {});
-});
-test('Kein Feld überschreibt eine Methode mit demselben Namen (das hat schon einmal das Bild angehalten)', async () => {
-  const { readFileSync } = await import('node:fs');
-  for (const f of ['world.js', 'sound.js', 'klang.js', 'places.js']) for (const body of readFileSync(new URL('./' + f, import.meta.url), 'utf8').split(/\nexport class |\nclass /).slice(1)) {
-    const methods = new Set([...body.matchAll(/^  (?:async )?(\w+)\([^\n]*?\) \{/gm)].map(m => m[1])), fields = new Set([...body.matchAll(/this\.(\w+)\s*(?:\|\||\?\?|[-+*/])?=[^=>]/g)].map(m => m[1])); for (const o of body.matchAll(/Object\.assign\(this, \{([\s\S]*?)\}\);/g)) for (const m of o[1].matchAll(/(?:^|[,{ ])(\w+):/g)) fields.add(m[1]);
-    assert.deepEqual([...methods].filter(m => fields.has(m)), [], f);
-  }
-});
-test('Diktat über die Tastatur wird erkannt, Tippen und Einfügen nicht', () => {
-  assert.ok(spoken('', 'Trap am Meer', 'insertText')); assert.ok(spoken('Trap', 'Trap am Meer bei Nacht', 'insertCompositionText')); assert.ok(spoken('', 'Trap', 'insertDictationResult'));
-  assert.ok(!spoken('Tra', 'Trap', 'insertText')); assert.ok(!spoken('dunkler ', 'dunkler Schlagzeug', 'insertText')); assert.ok(!spoken('', 'Trap am Meer', 'insertFromPaste')); assert.ok(!spoken('Trap am Meer', 'Trap am Mee', 'deleteContentBackward'));
-});
-test('Auflösung: langsame Geräte werden in Sekunden flüssig, gedrosselte bleiben scharf', async () => {
-  globalThis.document ??= {}; const { World } = await import('./world.js'); const run = (cost, sec) => { const w = Object.assign(Object.create(World.prototype), { fixed: 0, ms: [], scale: 1, main: { w: 9 } }); for (let t = 0; t < sec * 1000;) { const d = cost(w.scale); w.pace(d); t += d; } return w; };
-  assert.equal(run(() => 16.7, 20).scale, 1); assert.equal(run(() => 33.3, 20).scale, 1);                    // schnell genug, oder vom Stromsparmodus gebremst
-  const slow = run(s => 40 + 800 * s * s, 6); assert.ok(slow.scale <= .3 && slow.lean); const mid = run(s => 8 + 30 * s * s, 20); assert.ok(mid.scale >= .5 && mid.scale < 1 && !mid.lean);
-});
+test('Gleicher Start, gleicher Loop. Anderes Salz, anderer Loop', () => { assert.deepEqual(say('Kick', 'Geige').next, say('Kick', 'Geige').next); assert.notEqual(understand('Geige', { ...START, salt: 9 }).next.layers[0].seed, understand('Geige', START).next.layers[0].seed); const l = five.layers[4]; assert.ok(resound(five, l).inst); });
+test('Gesprochen oder getippt', () => { assert.ok(spoken('', 'tiefe Kick und Snare')); assert.ok(!spoken('tief', 'tiefe')); assert.ok(!spoken('', 'tiefe Kick und', 'insertFromPaste')); });

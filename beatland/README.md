@@ -1,18 +1,16 @@
 # Beatland (Arbeitstitel)
 
-Erster Software-Prototyp für ein Gadget, dem man sagt, welchen Beat man hören will.
-Am Anfang ist da ein einzelnes Atom. Jedes Wort bringt ein paar dazu, und daraus baut sich die Welt von allein auf:
-Atome, Bindungen, Kristall, Linien, Dinge, Wasser, Luft. Fertig ist sie genau mit dem Drop.
+Erster Software-Prototyp für ein Gadget, dem man einzelne Sounds sagt. Jeder Sound wird eine eigene Spur mit eigenem Muster
+in einem Loop, und mit jedem wächst genau ein neuer Teil einer Welt. Daraus baut sich Spur für Spur ein Beat.
+Nichts kommt von allein dazu und nichts verschwindet von allein.
 
-Jeder Ort beginnt mit dem Stoff, der zu ihm passt: das Hochland mit Quarz, der Wald mit Holz, Tokio mit Silizium, der Ozean
-mit Salzwasser, der Plattenladen mit Vinyl. Die Gitter sind den echten Strukturen nachgebaut, aber vereinfacht. Beim
-Weiterziehen läuft es rückwärts: Der alte Ort zerfällt in Atome, aus denen der nächste entsteht.
+Ein Beispiel: „tiefe Kick“ bringt den Boden, „dunkle 808“ das Wasser, „Geige“ die Bäume, „Chor“ den Himmel. Jeder Teil
+entsteht sichtbar aus dem Stoff, der zum Sound passt: Atome, Bindungen, Kristall, Linien, Flächen. Spielt der Sound, leuchtet
+sein Teil kurz auf. Ist er stumm, bleibt nur ein Drahtgitter. Nimmt man ihn raus, löst sich der Teil auf.
 
 Es gibt 52 Orte in sieben Gruppen: Berge, Flüsse und Meer, Wälder, Weite, Unterwegs (Straße, Autobahn, im Auto), Drinnen
-(vier Studios, Plattenladen, Späti) und Städte von Tokio bis Santorini. Jeder hat eigenes Gelände, Licht, Wetter und einen
-eigenen Raumklang. Es soll ruhig bleiben: ein besonderes Ding je Ort und alle halbe Minute eine kleine Begebenheit, zum
-Beispiel Vögel, ein Heißluftballon oder eine Sternschnuppe. Alle 64 Takte zieht der Beat beim Drop weiter und bekommt eine
-neue Melodie. Erst wenn alle Orte dran waren, wiederholt sich einer.
+(vier Studios, Plattenladen, Späti) und Städte von Tokio bis Santorini. Wer keinen nennt, bekommt einen zum ersten Sound.
+Sagt man einen anderen Ort, läuft der Loop weiter und die Welt baut sich dort neu auf.
 
 ## Starten
 
@@ -21,27 +19,32 @@ neue Melodie. Erst wenn alle Orte dran waren, wiederholt sich einer.
 
 Dann `http://localhost:8000` in Chrome, Edge oder Safari öffnen. Das Mikrofon geht nur über `localhost` oder `https`.
 
-Der runde Knopf neben dem Textfeld ist das Mikro. Steht Text im Feld, wird er zum Pfeil und schickt ab. Hat der Browser keine Spracherkennung, geht am Handy das Mikro auf der Tastatur: Nach dem Diktat startet der Beat von allein.
+Der runde Knopf neben dem Textfeld ist das Mikro. Steht Text im Feld, wird er zum Pfeil und schickt ab. Hat der Browser keine
+Spracherkennung, geht am Handy das Mikro auf der Tastatur: Nach dem Diktat geht es von allein los.
 Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Google.
 
 ## Was es versteht
 
-- Genres: Trap, Dark Trap, Drill, House, Techno, Rock
-- Tempo: „145“, „schneller“, „ein bisschen langsamer“
-- Klang: „mehr Bass“, „härter“, „dunkler“, „mehr Hi-Hats“, „neue Melodie“
-- Instrumente: „mit Geige“, „Sitar“, „nur Klavier“, „ohne Orgel“, „andere Klänge“, „andere Drums“. Der Knopf „Klänge“ zeigt alle.
-- Spuren: „ohne Drums“, „nur Melodie“, „Bass wieder rein“
-- Orte: „Tokio“, „Drill auf dem Schiff“, „anderes Studio“, „in die Berge“, „andere Welt“, „bleib hier“. Der Knopf „Orte“ zeigt alle.
-- Wetter: „mehr Regen“, „Gewitter“, „kein Regen“
-- Ablauf: „Drop“, „Stopp“, „weiter“, „was Neues“
-- Jeder andere Satz ergibt einen eigenen Beat. Derselbe Satz ergibt immer denselben Beat.
+- Sounds: „Kick“, „Snare mit Hall“, „schnelle Hi-Hats“, „dunkle 808“, „Geige“, „Sitar“, „Regen“, „Herzschlag“. Der Knopf „Klänge“ zeigt alle, antippen spielt sie vor.
+- Mehrere auf einmal: „Kick, Snare und Klavier“. Bis zu zwölf Sounds laufen zusammen.
+- Eigenschaften: tief, hoch, dunkel, hell, hart, weich, schnell, langsam, kurz, lang, leise, laut, „mit Hall“, „mit Echo“
+- Ändern: „Geige lauter“, „andere Snare“, „anderes Muster für die Kick“, „nur Chor“, „Hi-Hats stumm“, „Geige raus“, „alles weg“
+- Der ganze Loop: „schneller“, „145“, „härter“, „dunkler“, „Drop“, „Pause“, „Weiter“
+- Stil: „Techno“ stellt Tempo und Muster aller Spuren um, „Techno-Kick“ nur die eine. Es gibt Trap, Dark Trap, Drill, House, Techno und Rock.
+- Orte: „nach Tokio“, „auf dem Schiff“, „anderer Ort“. Der Knopf „Orte“ zeigt alle.
+
+Antippen einer Zeile im Loop öffnet ihr Muster: sechzehn Schritte zum An- und Ausschalten, anderes Muster, anderer Klang,
+lauter, leiser, stumm, raus.
+
+Beschreibungen ganzer Songs nimmt es nicht an, es bittet dann um einzelne Sounds. Kennt es einen Klang nicht, kann Claude ihn in
+bekannte Sounds übersetzen, wenn die Seite in Claude läuft und man das erlaubt.
 
 Gesang geht noch nicht.
 
 ## Klänge
 
 In `klang/` liegen 2962 Aufnahmen: 208 Instrumente, 24 Schlagzeuge, 10 Sätze Percussion und 5 Sätze Effekte, zusammen
-37,5 MB. Geladen wird nur, was der Beat gerade braucht. Dazu rechnet `klang.js` für jeden Beat eigene Drums aus. Fehlt eine
+37,5 MB. Geladen wird nur, was der Loop gerade braucht. Dazu rechnet `klang.js` für jeden Loop eigene Drums aus. Fehlt eine
 Aufnahme oder das Netz, spielt der berechnete Klang weiter.
 
 Alle Quellen erlauben den Verkauf in einem Produkt, siehe `klang/LIZENZEN.md`. Der MIT-Text darin muss mit ausgeliefert werden.
@@ -52,18 +55,20 @@ liegen nicht im Repo.
 
 | Datei | Aufgabe |
 |---|---|
-| `genres.js` | Genres: Tempo, Harmonien, Zeichen am Himmel, passende Welten |
+| `genres.js` | Stile: Tempo, Harmonien, passende Orte |
+| `loop.js` | Tonart und Muster: was jede Spur auf den sechzehn Schritten spielt |
+| `teile.js` | aus welchen Teilen ein Ort besteht und welcher Sound welchen bringt |
 | `worlds.js` | die 52 Orte: Licht, Farben, Boden, Wetter, Raumklang, Wörter |
 | `places.js` | was an jedem Ort steht, fährt und passiert |
 | `meshes.js` | einfache Grundformen, aus denen alles gebaut ist |
-| `atoms.js` | Atome, Kristallgitter und Bindungen, und welcher Stoff zu welchem Ort gehört |
+| `atoms.js` | Atome, Kristallgitter und Bindungen der Stoffe |
 | `shaders.js` | Gelände, Himmel, Wasser, Materialien (GLSL) |
-| `words.js` | macht aus einem Satz Änderungen am Beat |
-| `sound.js` | komponiert und spielt die Beats, ohne Cloud |
+| `words.js` | macht aus einem Satz Spuren und Änderungen am Loop |
+| `sound.js` | spielt den Loop, jede Spur mit eigenem kleinen Mischpult, ohne Cloud |
 | `klang.js` | lädt die Klangbibliothek und berechnet eigene Drums |
-| `klaenge.js` | welche Instrumente zu welchem Genre passen und wie man sie nennt |
-| `world.js` | setzt den Ort zusammen und zeichnet ihn (WebGL 2, keine Bibliothek) |
-| `app.js` | verbindet Mikrofon, Knopf, Beat und Bild |
+| `klaenge.js` | wie man die Instrumente nennt und was sie im Loop spielen |
+| `world.js` | lässt die Teile wachsen und zeichnet sie (WebGL 2, keine Bibliothek) |
+| `app.js` | verbindet Mikrofon, Knopf, Loop-Anzeige, Klang und Bild |
 
 Tests: `node --test words.test.mjs klang.test.mjs`
 

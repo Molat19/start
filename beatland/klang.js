@@ -69,11 +69,11 @@ export function render(role, p, sr, seed = 1) {
   let e = 0, top = 1e-6, run = 0; const w = Math.floor(sr * .03); for (let i = 0; i < n; i++) { run += a[i] * a[i] - (i >= w ? a[i - w] * a[i - w] : 0); e = Math.max(e, run); top = Math.max(top, Math.abs(a[i])); }
   const k = Math.min(.95 / top, .30 / Math.sqrt(e / w)), out = Math.min(n, Math.floor(sr * .012)); for (let i = 0; i < n; i++) a[i] *= k * (i > n - out ? (n - i) / out : 1); return a;
 }
-// Ein ganzes Set, Trommel für Trommel mit Atempause, damit die Musik auf kleinen Rechnern nicht stockt
+// Rechnet eine Trommel aus, sobald sie gebraucht wird, und merkt sie sich
 export class Lab {
-  constructor(ctx) { this.ctx = ctx; this.sets = new Map(); this.queue = []; }
-  get(seed, genre, role) { const id = `${seed}/${genre}`; let s = this.sets.get(id); if (!s) { this.sets.set(id, s = {}); if (this.sets.size > 6) this.sets.delete(this.sets.keys().next().value); for (const r of LAB) this.queue.push([s, seed, genre, r]); this.pump(); } return s[role] || null; }
-  make(s, seed, genre, role) { if (s[role]) return s[role]; const sr = this.ctx.sampleRate, a = render(role, recipe(role, seed, genre), sr, seed % 9973), b = this.ctx.createBuffer(1, a.length, sr); b.copyToChannel(a, 0); return s[role] = { buf: b, at: 0, v: 1 }; }
-  now(seed, genre) { for (const role of LAB) this.get(seed, genre, role); const s = this.sets.get(`${seed}/${genre}`); for (const role of LAB) this.make(s, seed, genre, role); this.queue = this.queue.filter(q => q[0] !== s); return s; }
-  pump() { if (this.on) return; this.on = true; const go = () => { const q = this.queue.shift(); if (!q) { this.on = false; return; } this.make(...q); setTimeout(go, 6); }; setTimeout(go, 0); }
+  constructor(ctx) { this.ctx = ctx; this.done = new Map(); }
+  get(role, seed, genre) {
+    const id = `${role}/${seed}/${genre}`, had = this.done.get(id); if (had) return had; const sr = this.ctx.sampleRate, a = render(role, recipe(role, seed, genre), sr, seed % 9973), b = this.ctx.createBuffer(1, a.length, sr); b.copyToChannel(a, 0);
+    const q = { buf: b, at: 0, v: 1 }; this.done.set(id, q); if (this.done.size > 80) this.done.delete(this.done.keys().next().value); return q;
+  }
 }

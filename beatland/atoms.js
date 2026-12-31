@@ -1,4 +1,4 @@
-// Der Anfang von allem: Jeder Ort besteht zuerst aus seinem Stoff. Atome finden sich, verbinden sich zum Kristall, der Kristall löst sich auf, und jedes Atom fliegt dorthin, wo es im Bild gebraucht wird.
+// Der Anfang von allem: Jeder Sound bringt seinen Stoff mit. Atome finden sich, verbinden sich zum Kristall, der Kristall löst sich auf, und jedes Atom fliegt dorthin, wo der neue Teil der Welt entsteht.
 import { rng } from './genres.js';
 import { COMMON } from './shaders.js';
 
@@ -35,16 +35,8 @@ const BUILD = {
   luft: (add, r) => cells(9, () => 0) || cells(8, (i, j, k) => { const J = () => (r() - .5) * 1.5, x = i * 2.1 + J(), y = j * 2.1 + J(), z = k * 2.1 + J(), w = r() * 6.283, u = r() * 2 - 1, q = sqrt(1 - u * u) * .34, e = r() < .22 ? 'O' : 'N'; add(e, x + cos(w) * q, y + u * .34, z + sin(w) * q); add(e, x - cos(w) * q, y - u * .34, z - sin(w) * q); }),
 };
 const FORM = { wasser: 'H₂O', meerwasser: 'H₂O + NaCl', quarz: 'SiO₂', glas: 'SiO₂ + Na₂O', sandstein: 'SiO₂ + Fe₂O₃', basalt: 'SiO₂ + FeO + MgO', mond: 'CaAl₂Si₂O₈', kalk: 'CaCO₃', beton: 'CaCO₃ + SiO₂', salz: 'NaCl', stahl: 'Fe + C', silizium: 'Si', eis: 'H₂O', zellulose: 'C₆H₁₀O₅', ton: 'Al₂Si₂O₅(OH)₄', oktan: 'C₈H₁₈', vinyl: 'C₂H₃Cl', koffein: 'C₈H₁₀N₄O₂', luft: 'N₂ + O₂' };
-// Woraus ein Ort gemacht ist: [Bauplan, gesprochener Name]
-export const STUFF = {
-  regen: ['wasser', 'Wasser'], hochland: ['quarz', 'Quarz'], nebelmeer: ['luft', 'Luft'], felstuerme: ['sandstein', 'Sandstein'], karst: ['kalk', 'Kalkstein'], canyon: ['sandstein', 'Sandstein'], vulkan: ['basalt', 'Basalt'], eis: ['eis', 'Eis'], polarnacht: ['luft', 'Luft'],
-  wasserfall: ['wasser', 'Wasser'], herbstfluss: ['zellulose', 'Holz'], strand: ['basalt', 'Basalt'], lagune: ['kalk', 'Koralle'], ozean: ['meerwasser', 'Meerwasser'], schiff: ['meerwasser', 'Meerwasser'], leuchtturm: ['meerwasser', 'Meerwasser'], tiefsee: ['meerwasser', 'Meerwasser'],
-  wald: ['zellulose', 'Holz'], riesenwald: ['zellulose', 'Holz'], torii: ['zellulose', 'Holz'], wueste: ['quarz', 'Quarzsand'], salzsee: ['salz', 'Salz'], grasland: ['zellulose', 'Zellulose'], terrassen: ['ton', 'Lehm'], mond: ['mond', 'Mondgestein'],
-  landstrasse: ['wasser', 'Wasser'], autobahn: ['stahl', 'Stahl'], kuestenstrasse: ['meerwasser', 'Meerwasser'], cockpit: ['oktan', 'Benzin'], aussicht: ['luft', 'Luft'], tankstelle: ['oktan', 'Benzin'],
-  studiofjord: ['zellulose', 'Holz'], studiostadt: ['glas', 'Glas'], studiokeller: ['ton', 'Ziegel'], huette: ['zellulose', 'Holz'], plattenladen: ['vinyl', 'Vinyl'], spaeti: ['koffein', 'Koffein'],
-  tokio: ['silizium', 'Silizium'], hongkong: ['glas', 'Glas'], newyork: ['stahl', 'Stahl'], paris: ['kalk', 'Kalkstein'], london: ['ton', 'Ziegel'], berlin: ['beton', 'Beton'], hamburg: ['wasser', 'Wasser'], amsterdam: ['wasser', 'Wasser'], venedig: ['glas', 'Muranoglas'], santorini: ['kalk', 'Kalk'], istanbul: ['kalk', 'Marmor'], marrakesch: ['ton', 'Lehm'], kairo: ['kalk', 'Kalkstein'], dubai: ['glas', 'Glas'], stadt: ['beton', 'Beton'],
-};
-export const label = place => { const [s, n] = STUFF[place]; return `${n.toUpperCase()}   ${FORM[s]}`; };
+const NAMES = { zellulose: 'Holz', oktan: 'Benzin', mond: 'Mondgestein' };
+export const label = s => `${(NAMES[s] || s).toUpperCase()}   ${FORM[s]}`;
 
 // Welche Paare sich verbinden und bis zu welchem Abstand. Schwache Brücken (Wasser) werden gestrichelt.
 const STRONG = { 'H-O': .62, 'C-H': .72, 'C-C': 1.16, 'C-N': 1.16, 'C-O': 1.02, 'O-Si': 1.06, 'Al-O': 1.06, 'Fe-O': 1.0, 'Mg-O': 1.0, 'N-N': .8, 'O-O': .75, 'Si-Si': 1.2, 'Cl-Na': 1.16, 'Fe-Fe': 1.2, 'C-Cl': 1.0, 'Na-O': .95, 'Ca-O': 1.42, 'Al-Al': 0 }, WEAK = { 'H-O': 1.15 };

@@ -20,18 +20,19 @@ const WIRES = `float wires(vec2 p){ vec2 f=fwidth(p), g=abs(fract(p-.5)-.5)/max(
 export const COMMON = HEAD + NUM + HASH + `
 uniform mat4 uVP,uObj; uniform vec3 uCam,uFwd,uRight,uSun,uSunC,uHor,uTop,uAmb,uLow,uFlat,uSteep,uHigh,uWater,uTip,uRed,uFill,uLC[4];
 uniform vec4 uL[4],uBeat,uWin,uStar; uniform vec2 uSnow,uMist,uGrass,uRes,uScan,uRoad;
-uniform float uTime,uFront,uMir,uFogK,uCloud,uRank,uAurora,uSign,uSignOn,uTan,uRain,uStorm,uFlash,uFoam,uAsp,uDry,uSwell,uWave,uIn,uFloor,uNear; uniform int uKind,uSurf;
-uniform vec4 uGen; uniform vec3 uLine; uniform vec2 uClip;
+uniform float uPulse,uAir,uTime,uFront,uMir,uFogK,uCloud,uRank,uAurora,uTan,uRain,uStorm,uFlash,uFoam,uAsp,uDry,uSwell,uWave,uIn,uFloor,uNear; uniform int uKind,uSurf;
+uniform vec4 uGen; uniform vec3 uLine; uniform vec2 uClip,uRise,uGrow;
 uniform sampler2D uNoise,uMap;
 const mat2 M2=mat2(.8,.6,-.6,.8);
 vec4 tn(vec2 p){ return texture(uNoise,p); }
 vec2 muv(vec2 p){ return vec2(p.x/MX+.5,p.y/MZ); }
-// Entstehen: uGen = Linien, Flächen, Wasser, Luft, jeweils 0 bis 1. Es beginnt bei der Kamera und läuft nach hinten, mit unregelmäßigem Rand.
+// Entstehen: uGen = Linien, Flächen, Wasser, Luft des Teils, der gerade gezeichnet wird, jeweils 0 bis 1. uPulse: sein Sound hat gerade geschlagen. Es beginnt bei der Kamera und läuft nach hinten, mit unregelmäßigem Rand.
 float rk(float d){ return clamp(log2(max(d,1.5)/1.5)/uRank,0.,1.); }
-float gph(float g, vec3 w){ return g>=1.?1.:g<=0.?0.:clamp((g*1.42-rk(length(w-uCam))*.88-tn(vec2(w.x+w.y*.7,w.z-w.y*.4)*.045).r*.30)/.11,0.,1.); }
+float gph(float g, vec3 w){ return g>=1.?1.:g<=0.?0.:clamp((g*1.42-rk(length(w-uCam))*.88-tn(vec2(w.x+w.y*.7,w.z-w.y*.4)*.045).r*.30)/mix(.42,.11,uGrow.x),0.,1.); }
 float GL=0., GF=1.;                                                            // GL: liegt hier eine Linie?  GF: wie weit ist die Fläche schon da
 float grown(float z){ float t=clamp((uFront-(z-uCam.z))/70.,0.,1.); return t*t*(3.-2.*t); }
-float ground(vec2 p){ float h=textureLod(uMap,muv(p),0.).x; return h>0.?h*grown(p.y):h; }
+// uRise: Ohne Berge bleibt alles, was höher liegt als x, flach (y: wie flach). uGrow: x wächst hier gerade etwas, y ist überhaupt schon etwas da
+float ground(vec2 p){ float h=textureLod(uMap,muv(p),0.).x; if(h<=0.) return h; h*=grown(p.y); return h>uRise.x?uRise.x+(h-uRise.x)*uRise.y:h; }
 float cloudShade(vec2 p){ return mix(1.,.34+.66*smoothstep(.36,.62,tn(p*.0021+vec2(uTime*.0016,uTime*.0007)).r),smoothstep(.1,.35,uCloud)); }
 vec3 hazeCol(vec3 v){ float s=max(dot(v,uSun),0.); vec3 c=uHor+uSunC*(pow(s,5.)*.10+pow(s,40.)*.16)*(uKind==12?0.:1.);
   if(uKind==11) c=mix(uHor,uTop,smoothstep(-.15,.85,v.y)*.8); return c+uFlash*vec3(.10,.11,.13); }
@@ -40,10 +41,10 @@ vec3 air(vec3 c, vec3 w){
   vec3 v=w-uCam; float d=length(v); v/=max(d,.001); float k=uMist.y*v.y, e=clamp(d*k,-18.,18.);
   float I=abs(k)<1e-4?d:(1.-exp(-e))/k; float bank=tn(w.xz*.0045+vec2(uTime*.0022,uTime*.0010)).r;
   float f=uFogK*(1.+uRain*.5)*d+uMist.x*exp(-uMist.y*max(uCam.y,0.))*I*(.35+1.5*smoothstep(.30,.78,bank));
-  c=mix(c,hazeCol(v),(1.-exp(-f))*uGen.w); if(uGen.y>=1.) return c;
-  float L=gph(uGen.x,w), F=gph(uGen.y,w), E=L*(1.-L)*4., q=F*(1.-F)*4.; GF=F; vec3 net=vec3(.0028,.0034,.0045)+(uLine*mix(1.,.35,uGen.y)+uRed*E*1.3)*GL*L*exp(-d*.0035)+uRed*E*.012;
-  return mix(net,c,F)+(uLine*.35+uRed*.10)*q*.22; }
-vec3 air0(vec3 c, vec3 w){ vec3 v=w-uCam; float d=length(v); v/=max(d,.001); float k=uMist.y*v.y, e=clamp(d*k,-18.,18.), I=abs(k)<1e-4?d:(1.-exp(-e))/k, bank=tn(w.xz*.0045+vec2(uTime*.0022,uTime*.0010)).r, f=uFogK*(1.+uRain*.5)*d+uMist.x*exp(-uMist.y*max(uCam.y,0.))*I*(.35+1.5*smoothstep(.30,.78,bank)); return mix(c,hazeCol(v),(1.-exp(-f))*uGen.w); }
+  c=mix(c*(1.+uPulse)+uLine*uPulse*.05,hazeCol(v),1.-exp(-f)); if(uGen.y>=1.) return c;
+  float L=gph(uGen.x,w), F=gph(uGen.y,w), E=L*(1.-L)*4., q=F*(1.-F)*4.; GF=F; vec3 net=mix(vec3(.0028,.0034,.0045),hazeCol(v),uGrow.y)+((uLine*mix(1.,.35,uGen.y)+uRed*E*1.3)*GL*L*exp(-d*.0035)+uRed*E*.012)*mix(.16,1.,uGrow.x);
+  return mix(net,c,F)+(uLine*.35+uRed*.10)*q*.22*uGrow.x; }
+vec3 air0(vec3 c, vec3 w){ vec3 v=w-uCam; float d=length(v); v/=max(d,.001); float k=uMist.y*v.y, e=clamp(d*k,-18.,18.), I=abs(k)<1e-4?d:(1.-exp(-e))/k, bank=tn(w.xz*.0045+vec2(uTime*.0022,uTime*.0010)).r, f=uFogK*(1.+uRain*.5)*d+uMist.x*exp(-uMist.y*max(uCam.y,0.))*I*(.35+1.5*smoothstep(.30,.78,bank)); return mix(c*(1.+uPulse),hazeCol(v),1.-exp(-f)); }
 float stars(vec3 d){ vec2 u=vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.)))*70.; vec2 c=floor(u),f=fract(u)-.5; float h=h12(c); vec2 o=(vec2(h12(c+3.),h12(c+8.))-.5)*.7;
   return step(.82,h)*smoothstep(.09,.0,length(f-o))*pow(fract(h*31.),2.)*(.8+.2*sin(uTime*1.3+h*90.)); }
 vec3 sky(vec3 d){
@@ -156,7 +157,8 @@ const KIT = [COMMON + `layout(location=0) in vec3 aV; layout(location=1) in vec3
     int M=int(m); if(uGen.y<1.){ vec3 A=abs(ln), b=1.-abs(l)/sz*2.; float x=max(A.x,max(A.y,A.z));
       if(M>49){ vec2 g=vec2(l.x,v*sz.y)*exp2(floor(log2(80./max(length(uCam-w),1.5)))), i=floor(g)+floor(r*50.), f=fract(g)-.5-(vec2(h12(i+3.),h12(i+9.))-.5)*.5; GL=step(.42,h12(i))*smoothstep(.24,.13,length(f))*1.5; }                                     // Pflanzen bestehen erst aus Punkten
       else if(x>.999&&M!=7&&dot(step(.999,A),abs(l)/sz)>.498&&all(lessThan(abs(l),sz*.502))){ vec2 e=A.x>.999?b.yz:A.y>.999?b.xz:b.xy, f=fwidth(e); vec2 g=max(e,0.)/max(f,1e-4); GL=1.-smoothstep(.6,2.,min(g.x,g.y)); if(M==3) GL=max(GL,wires(vec2((A.x>.999?l.z:l.x)*.31,l.y*.31))*.45); }
-      else { float e=min(min(bc.x,bc.y),bc.z), f=fwidth(e); GL=mix(.09,(1.-smoothstep(.3,1.4,e/max(f,1e-4)))*.8,smoothstep(.17,.05,f)); } }
+      else { float e=min(min(bc.x,bc.y),bc.z), f=fwidth(e); GL=mix(.09,(1.-smoothstep(.3,1.4,e/max(f,1e-4)))*.8,smoothstep(.17,.05,f)); }
+      if(max(GL*gph(uGen.x,w),gph(uGen.y,w)*1.4)<.3) discard; }                    // solange die Fläche fehlt, sieht man durch das Drahtgitter hindurch
     if(M<41||M==41){ switch(M){
       case 0: c=shade(a*(.74+.34*g.r+.18*h.g),N,V,k.a); break;                              // matt, a = Glanz
       case 1: c=a*k.a*beat*(.55+.45*max(dot(N,V),0.))*(.86+.3*g.r); break;                                                          // leuchtet
@@ -196,11 +198,11 @@ const KIT = [COMMON + `layout(location=0) in vec3 aV; layout(location=1) in vec3
       default: c=shade(a,N,V,0.); } }
     else if(M==42){ vec2 p=vec2(u.x*sz.x,(v)*sz.y); vec2 cl=floor(p*vec2(9.,7.)),e=fract(p*vec2(9.,7.))-.5; float hh=h12(cl+r*9.), rn=0.; vec2 oo=(vec2(h12(cl+4.),h12(cl+8.))-.5)*.6; float R=.05+.13*hh*hh, dd=length(e-oo); float al=step(1.-uRain*.6,hh)*smoothstep(R,R*.75,dd); // Regen auf der Scheibe
       float cx=floor(p.x*5.), hx=h12(vec2(cx,r*7.)), yy=fract(p.y*.30+t*(.030+.05*hx)+hx*7.), xx=(fract(p.x*5.)-.5)+.12*sin(p.y*9.+hx*20.); float run=smoothstep(.055,.02,abs(xx))*smoothstep(.0,.03,yy)*exp(-yy*7.)*step(.45,hx)*uRain; al=max(al,run*.8);
-      vec3 dc=mix(uTop*.5,uHor*1.5+.01,smoothstep(-R,R,-(e-oo).y)); float fg=.035*(1.-smoothstep(.0,.35,min(min(.5-abs(u.x),.5-abs(u.y)),.5)))+.012; o=vec4(dc*al*.55+uFill*.10*fg*8.+uHor*fg*.6,al*.55+fg)*uGen.w; return; }
+      vec3 dc=mix(uTop*.5,uHor*1.5+.01,smoothstep(-R,R,-(e-oo).y)); float fg=.035*(1.-smoothstep(.0,.35,min(min(.5-abs(u.x),.5-abs(u.y)),.5)))+.012; o=vec4(dc*al*.55+uFill*.10*fg*8.+uHor*fg*.6,al*.55+fg)*uGen.y; return; }
     else if(M==43){ float z=l.z/sz.z, e=pow(abs(dot(N,V)),2.5); o=vec4(a*k.a*e*exp(-z*3.2)*smoothstep(0.,.03,z)*(1.-z)*gph(uGen.y,w),0.); return; }                 // Lichtkegel nach vorn
     else if(M==44){ float e=pow(abs(dot(N,V)),1.8); o=vec4(a*k.a*e*pow(v,2.2)*gph(uGen.y,w),0.); return; }                                                                // Lichtkegel nach unten
     else if(M==57){ vec2 p=u*2.; float d=dot(p,p); float s=smoothstep(1.,0.,d)*(.4+.9*tn(p*.09+vec2(r*3.,-t*.02+r)).r); o=vec4(mix(uHor,a,.3),1.)*s*k.a*gph(uGen.y,w); return; }                 // Dampf, Gischt
-    else if(M==46){ float x=(abs(ln.x)>.5?l.z/sz.z:l.x/sz.x)*2.; float n1=tn(vec2(x*.16+r*5.,w.y*.010+t*.060)).r, n2=tn(vec2(x*.55+r,w.y*.022+t*.110)).g, n3=tn(vec2(x*1.7+r*2.,w.y*.05+t*.17)).b; float wd=mix(.95,.45,v)+(n1-.5)*.5, ed=1.-smoothstep(wd*.35,wd,abs(x)); float al=clamp((n1*.6+n2*.6+n3*.5-.52)*1.9,0.,1.)*ed*smoothstep(0.,.04,1.-v)*smoothstep(0.,.12,v)*.85; o=vec4(air0((uAmb*1.5+uSunC*.25)*(.45+.5*n2+.3*n3),w)*al,al)*gph(uGen.z,w); return; } // Wasserfall
+    else if(M==46){ float x=(abs(ln.x)>.5?l.z/sz.z:l.x/sz.x)*2.; float n1=tn(vec2(x*.16+r*5.,w.y*.010+t*.060)).r, n2=tn(vec2(x*.55+r,w.y*.022+t*.110)).g, n3=tn(vec2(x*1.7+r*2.,w.y*.05+t*.17)).b; float wd=mix(.95,.45,v)+(n1-.5)*.5, ed=1.-smoothstep(wd*.35,wd,abs(x)); float al=clamp((n1*.6+n2*.6+n3*.5-.52)*1.9,0.,1.)*ed*smoothstep(0.,.04,1.-v)*smoothstep(0.,.12,v)*.85; o=vec4(air0((uAmb*1.5+uSunC*.25)*(.45+.5*n2+.3*n3),w)*al,al)*gph(uGen.y,w); return; } // Wasserfall
     else if(M==50){ float j=tn(vec2(v*1.3+r*9.,u.x*.35+r)).r-.5,j2=tn(vec2(v*5.+r*3.,u.x*1.6)).g-.5,kk=fract(v*9.+j*.8),wd=v<.08?.016:pow(1.-v,.85)*.46*(.50+.50*(1.-kk))+(j*.16+j2*.13)*(1.-v); if(abs(u.x)>wd) discard;            // Tanne
       float lit=.55+.45*(1.-kk)+j2*.6; c=mix(vec3(.018,.024,.014),vec3(.040,.050,.026),r)*lit*(uAmb*2.6+uSunC*.7*(.5+u.x*-1.))+vec3(.03,.04,.02)*lamps(w,V)*2.; if(k.a>0.) c=mix(c,vec3(.55,.62,.74)*(uAmb*2.4+uSunC*.5),smoothstep(.45,.75,(1.-kk)*.7+j2+.25)*k.a); }
     else if(M==51){ vec2 gg=u*2.; float pu=1.-.05*uSwell-.05*sin(t*1.1+r*20.); vec2 kk=vec2(gg.x/(.80*pu),(gg.y-.28)/(.62/pu)); float rr=length(kk),hem=.24+.04*cos(gg.x*15.); vec3 col=mix(uTop*1.8+vec3(.03,.05,.05),uRed*.55,step(.72,r));         // Qualle
@@ -230,14 +232,7 @@ export const P = {
   sky: [VS_FULL, COMMON + `in vec2 v; out vec4 o;
   void main(){ vec2 q=v*2.-1.; vec3 up=cross(uRight,uFwd); vec3 d=normalize(uFwd+uRight*q.x*uTan*uRes.x/uRes.y+up*q.y*uTan); d.y*=uMir;
     vec3 c=sky(d);
-    // Das Zeichen: eine haarfeine rote Linie am Himmel, je Genre etwas anders
-    vec2 p=vec2(dot(d.xz,normalize(uRight.xz)),asin(clamp(d.y,-1.,1.))-.175); float r=length(p),R=.066,e=abs(r-R),w=uTan*2./uRes.y;
-    if(uSign>.5&&uSign<1.5) c=mix(c,c*.35,smoothstep(R,R*.985,r)*uSignOn*.7);
-    else if(uSign>1.5&&uSign<2.5){ float a=atan(p.y,p.x); e+=step(abs(fract(a/6.2832*2.+.1)-.5),.12); }
-    else if(uSign>2.5&&uSign<3.5) c+=uRed*.16*smoothstep(R,R*.98,r)*uSignOn;
-    else if(uSign>3.5) e=min(abs(abs(p.x)-R*.42)+step(R,abs(p.y)),9.);
-    float g=uSignOn*(1.+uBeat.x*.25)*smoothstep(.02,.09,d.y); c=mix(c,uRed*1.5+c*.3,smoothstep(w*1.6,w*.4,e)*min(g,1.)*.9); c+=uRed*.0009/(e+.010)*g;
-    c=mix(vec3(.0028,.0034,.0045),max(c,0.),smoothstep(0.,1.,uGen.w*2.-abs(d.y)*1.1-tn(d.xz*.6).r*.25)); o=vec4(c,1.); }`],
+    c=max(c,0.); c=mix(mix(hazeCol(d),uTop,pow(smoothstep(0.,.60,max(d.y,0.)),.62))*uAir,c*(1.+uPulse),smoothstep(0.,1.,uGen.w*2.-abs(d.y)*1.1-tn(d.xz*.6).r*.25)); o=vec4(mix(vec3(.0028,.0034,.0045),c,uGen.x),1.); }`],
 
   land: [COMMON + `layout(location=0) in vec3 aG; out vec3 w; out float gr;
   void main(){ vec2 p=vec2(aG.x,floor(uCam.z/aG.z)*aG.z+aG.y); float h=ground(p); if(aG.z>1.&&aG.y<100.) h-=.25; w=vec3(p.x,h,p.y); gr=grown(p.y); gl_Position=uVP*vec4(w.x,w.y*uMir,w.z,1.); }`,
@@ -245,7 +240,7 @@ export const P = {
   void main(){
     if(uMir<0.&&w.y<-.02) discard;
     vec4 T=texture(uMap,muv(w.xz)); vec3 V=uCam-w; float dist=length(V); V/=dist;
-    vec3 N=normalize(vec3(T.y*gr,sqrt(max(.02,1.-T.y*T.y-T.z*T.z)),T.z*gr)), G=N; float sl=N.y;
+    float up=gr*mix(1.,uRise.y,smoothstep(-.6,.6,T.x*gr-uRise.x)); vec3 N=normalize(vec3(T.y*up,sqrt(max(.02,1.-T.y*T.y-T.z*T.z)),T.z*up)), G=N; float sl=N.y;
     vec4 a=tn(w.xz*.013), b=tn(w.xz*.071+.3), c1=tn(w.xz*.33), c2=tn(w.xz*1.27+w.y*.3); float nr=exp(-dist*.030), nn=exp(-dist*.11);
     float smoothG=uKind==5||uKind==3||uKind==4?.25:1.; N=normalize(N+((b.rgb-.5)*.45+(c1.gbr-.5)*.75*nr+(c2.brg-.5)*.95*nn)*vec3(1.,.3,1.)*smoothG);
     if(uKind==5||uKind==2){ float rp=w.x*.9+w.z*2.3+a.r*14.+b.g*3.; N=normalize(N+vec3(.07,0.,.17)*cos(rp*(uKind==5?2.6:1.5))*nr*smoothstep(.85,.97,sl)); } // Rippeln im Sand
@@ -258,8 +253,8 @@ export const P = {
     float m=smoothstep(uKind==6||uKind==23?.80:.66,uKind==6||uKind==23?.92:.84,sl+(b.b-.5)*.26+(c1.r-.5)*.10*nr); vec3 alb=mix(rock,flatC,m);
     float sn=smoothstep(uSnow.x-uSnow.y,uSnow.x+uSnow.y,w.y+(a.g-.5)*uSnow.y*2.4)*smoothstep(.56,.76,sl+(b.r-.5)*.24); alb=mix(alb,uHigh*(.86+.2*a.b),sn);
     float shore=uDry>.5||uRoad.y>.5?1.:smoothstep(-.1,1.1,w.y+(b.r-.5)*.5); alb*=mix(.42,1.,shore);
-    float ao=clamp(1.+(T.x-textureLod(uMap,muv(w.xz),4.5).x)*.085,.42,1.12)*clamp(1.+(T.x-textureLod(uMap,muv(w.xz),2.4).x)*.30,.62,1.15), cs=cloudShade(w.xz);
-    float sun=max(dot(N,uSun),0.)*mix(1.,T.w,gr)*cs*(uKind==12?1.:.92);
+    float ao=mix(1.,clamp(1.+(T.x-textureLod(uMap,muv(w.xz),4.5).x)*.085,.42,1.12)*clamp(1.+(T.x-textureLod(uMap,muv(w.xz),2.4).x)*.30,.62,1.15),up), cs=cloudShade(w.xz);
+    float sun=max(dot(N,uSun),0.)*mix(1.,T.w,up)*cs*(uKind==12?1.:.92);
     vec3 c=alb*(uSunC*sun*2.6+uAmb*(N.y*.30+.30+.62*pow(max(dot(N,uSun)*.5+.5,0.),2.))*ao*2.2+uFlash*.5);
     if(sn>.01||uKind==3||uKind==4) c+=uHigh*uAmb*.10*pow(1.-max(dot(N,V),0.),3.);
     vec3 H=normalize(uSun+V); float wet=(1.-shore)*.9+uRain*.35; c+=(uSunC*sun*pow(max(dot(N,H),0.),42.)*.9+uHor*pow(1.-max(dot(N,V),0.),5.)*.35)*wet*(1.-sn);
@@ -322,7 +317,7 @@ export const P = {
   void main(){ int vi=gl_VertexID%3; bc=vec3(vi==0,vi==1,vi==2); vec3 s=aV*3.+iQ.z*50.; float n=vn(s.xy*.55+s.z*.4)*.55+vn(s.yz*1.1+7.)*.3+vn(s.zx*2.3)*.15; vec3 p=aV*(.62+.62*n); p.y=max(p.y,-.55); if(iS.y>iS.x*1.6){ float k=clamp(p.y*.5+.5,0.,1.); p.xz*=mix(1.,.52+.25*iQ.z,k); }
     p*=iS*.5; float c=cos(iQ.w),z=sin(iQ.w); p.xz=mat2(c,z,-z,c)*p.xz; float g=ground(iP.xz); if(iP.y>-50.) g=iP.y; w=vec3(iP.x,g,iP.z)+p; w.y+=iS.y*.18-(1.-iQ.y)*iS.y*1.6; q=iQ; gl_Position=uVP*vec4(w.x,w.y*uMir,w.z,1.); }`,
   COMMON + `in vec3 w,bc; flat in vec4 q; out vec4 o;
-  void main(){ if(uMir<0.&&w.y<0.) discard; if(uGen.y<1.){ float e=min(min(bc.x,bc.y),bc.z), f=fwidth(e); GL=mix(.09,(1.-smoothstep(.3,1.4,e/max(f,1e-4)))*.8,smoothstep(.17,.05,f)); } vec3 V=normalize(uCam-w), N=normalize(cross(dFdx(w),dFdy(w))); if(dot(N,V)<0.) N=-N; vec4 a=tn(w.xz*.21+w.y*.17), b=tn(vec2(w.x+w.z,w.y*1.4)*.62);
+  void main(){ if(uMir<0.&&w.y<0.) discard; if(uGen.y<1.){ float e=min(min(bc.x,bc.y),bc.z), f=fwidth(e); GL=mix(.09,(1.-smoothstep(.3,1.4,e/max(f,1e-4)))*.8,smoothstep(.17,.05,f)); if(max(GL*gph(uGen.x,w),gph(uGen.y,w)*1.4)<.3) discard; } vec3 V=normalize(uCam-w), N=normalize(cross(dFdx(w),dFdy(w))); if(dot(N,V)<0.) N=-N; vec4 a=tn(w.xz*.21+w.y*.17), b=tn(vec2(w.x+w.z,w.y*1.4)*.62);
     N=normalize(N+(a.rgb-.5)*.55+(b.gbr-.5)*.55); vec3 alb=uSteep*(.55+.9*b.r); float top=smoothstep(.45,.80,N.y+(a.g-.5)*.4); alb=mix(alb,uKind==3||uKind==4?uHigh*.9:uFlat*.8,top*(uKind==12||uKind==2||uKind==13?.25:.75)); if(uDry<.5) alb*=mix(.4,1.,smoothstep(0.,.7,w.y));
     float sh=texture(uMap,muv(w.xz)).w; vec3 c=alb*(uSunC*max(dot(N,uSun),0.)*mix(.4,1.,sh)*cloudShade(w.xz)*2.6+uAmb*(N.y*.5+.6)*2.)+alb*lamps(w,N)*5.+uHor*pow(1.-max(dot(N,V),0.),4.)*uRain*.12; o=vec4(air(c,w),1.); }`],
 

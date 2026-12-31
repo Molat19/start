@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { CAST, SAY, ACOUSTIC, band, packs, lenders } from './klaenge.js';
+import { CAST, SAY, ACOUSTIC, lenders } from './klaenge.js';
 import { GENRES } from './genres.js';
 import { LAB, recipe, render } from './klang.js';
 import { Sound } from './sound.js';
@@ -21,15 +21,11 @@ test('Alle Pakete sind da und das Verzeichnis passt zu den Dateien', () => {
 test('Jedes Set bekommt alle wichtigen Trommeln zusammen, notfalls geliehen', () => {
   for (const [g, c] of Object.entries(CAST)) for (const k of new Set(c.drums)) if (k !== 'lab') { const have = new Set([k, ...lenders(k, g)].flatMap(x => by.get(x).s.map(s => s[2]))); for (const r of ['kick', 'snare', 'hat', 'open', 'crash', 'tom', 'clap', 'rim']) assert.ok(have.has(r), `${g} ${k}: ${r}`); }
 });
-test('Gleiche Zahlen, gleiche Band. Wünsche gewinnen, Verbote auch', () => {
-  assert.deepEqual(band('trap', 5, 6), band('trap', 5, 6)); assert.equal(band('trap', 5, 6, { lead: 'sitar' }).lead, 'sitar');
-  const seen = new Set(); for (let i = 0; i < 300; i++) { const b = band('trap', i, i, {}, ['steinway']); seen.add(b.lead); assert.notEqual(b.lead, 'steinway'); for (const p of packs(b)) assert.ok(by.has(p), p); } assert.ok(seen.size > 25, String(seen.size));
-});
 test('Klanglabor: hörbar, begrenzt, gleich bei gleichem Startwert und sonst verschieden', () => {
   for (const role of LAB) { const a = render(role, recipe(role, 7, 'trap'), 22050, 1), b = render(role, recipe(role, 7, 'trap'), 22050, 1), c = render(role, recipe(role, 8, 'trap'), 22050, 1); assert.deepEqual(a, b); assert.ok(a.length !== c.length || a.some((x, i) => Math.abs(x - c[i]) > .01), role); let top = 0; for (const x of a) { assert.ok(Number.isFinite(x)); top = Math.max(top, Math.abs(x)); } assert.ok(top > .15 && top <= .96, `${role} ${top}`); }
 });
 test('Ein langsames Gerät verschiebt den Beat nicht: verpasste Schläge fallen aus, der Takt bleibt stehen', () => {
-  const played = [], s = Object.assign(Object.create(Sound.prototype), { ctx: { currentTime: 0 }, st: { bpm: 120 }, i: 0, next: .06, margin: .14, step(i, t) { played.push([i, t]); } });
+  const played = [], s = Object.assign(Object.create(Sound.prototype), { ctx: { currentTime: 0 }, st: { bpm: 120 }, i: 0, next: .06, margin: .14, wait: false, tracks: new Map(), step(i, t) { played.push([i, t]); } });
   const stall = { 40: 1.1, 90: .7, 200: 2.3 }; for (let k = 0; k < 400; k++) { s.tick(); s.ctx.currentTime += stall[k] || .025; }
   for (const [i, t] of played) { const soll = .06 + i * .125; assert.ok(t >= soll - 1e-9 && (t - soll < .1 || i % 16 === 0), `${i} ${t - soll}`); } assert.equal(new Set(played.map(p => p[0])).size, played.length); assert.ok(s.i * .125 > s.ctx.currentTime - .1 && s.margin < .9); assert.ok(played.length > 90);
 });
