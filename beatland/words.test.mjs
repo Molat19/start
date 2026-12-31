@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { understand, fromAI, START } from './words.js';
+import { compose } from './sound.js';
+import { GENRES } from './genres.js';
+
+const on = { ...START, genre: 'trap', bpm: 140, playing: true, seed: 5, melody: 5 };
+const u = (t, s = on) => understand(t, s);
+
+test('Genres, auch falsch verstandene', () => {
+  for (const [t, g] of [['mach mir einen Trap Beat', 'trap'], ['dunklen Trap bitte', 'darktrap'], ['Dark Trap', 'darktrap'],
+    ['UK Drill', 'drill'], ['Haus Musik', 'house'], ['so richtig Techno', 'techno'], ['Trapp', 'trap']])
+    assert.equal(u(t).next.genre, g, t);
+});
+test('Alles in einem Satz', () => {
+  const r = u('Mach mir dunklen Drill mit 145 und viel Regen', START);
+  assert.equal(r.next.genre, 'drill'); assert.equal(r.next.bpm, 145);
+  assert.ok(r.next.rain > .9); assert.ok(r.next.dark > .6); assert.ok(r.fresh && r.next.playing);
+});
+test('Kleine Änderungen lassen den Beat stehen', () => {
+  for (const t of ['schneller', 'mehr Bass', 'härter', 'ohne Hi-Hats', 'mehr Regen', 'Drop']) {
+    const r = u(t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t);
+  }
+  assert.equal(u('schneller').next.bpm, 148);
+  assert.equal(u('ein bisschen langsamer').next.bpm, 136);
+  assert.ok(u('mehr Bass').next.bass > on.bass);
+  assert.ok(u('nicht so hart').next.hard < on.hard);
+  assert.ok(u('nicht so dunkel').next.dark < on.dark);
+  assert.equal(u('kein Regen').next.rain, 0);
+  assert.ok(u('Drop').drop);
+});
+test('Spuren', () => {
+  assert.ok(u('ohne Drums').next.mute.drums);
+  assert.ok(u('Melodie weg').next.mute.melody);
+  assert.deepEqual(u('nur Drums').next.mute, { hats: true, bass: true, melody: true });
+  assert.ok(!u('Bass wieder rein', { ...on, mute: { bass: true } }).next.mute.bass);
+  const r = u('neue Melodie'); assert.notEqual(r.next.melody, 5); assert.equal(r.next.seed, 5); assert.equal(r.fresh, false);
+});
+test('Neu würfeln', () => {
+  for (const t of ['mach was Neues', 'überrasch mich', 'nochmal anders']) {
+    const r = u(t); assert.ok(r.fresh, t); assert.notEqual(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t);
+    assert.notEqual(u(t, r.next).next.seed, r.next.seed, t);
+  }
+});
+test('Pause und weiter', () => {
+  assert.equal(u('Stopp').next.playing, false);
+  assert.equal(u('weiter', { ...on, playing: false }).next.playing, true);
+});
+test('Freier Satz baut immer etwas, und immer dasselbe', () => {
+  const a = u('nachts um drei auf der Autobahn', START), b = u('nachts um drei auf der Autobahn', START);
+  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.equal(a.hits, 0);
+});
+test('Rock wird ehrlich abgelehnt und ändert nichts', () => {
+  const r = u('mach Rock'); assert.equal(r.next.genre, 'trap'); assert.equal(r.next.seed, 5); assert.ok(r.hint);
+});
+test('KI-Antwort wird begrenzt', () => {
+  assert.equal(fromAI({ genre: 'polka' }, START, 'x'), null);
+  const r = fromAI({ genre: 'house', bpm: 900, rain: 'viel', hard: 7, sign: '<b>nacht</b> fahrt durch berlin', mute: ['bass', 'x'] }, START, 'x');
+  assert.equal(r.next.bpm, 200); assert.equal(r.next.hard, 1); assert.equal(r.next.rain, GENRES.house.look.rain);
+  assert.ok(!/[<>]/.test(r.sign)); assert.deepEqual(r.next.mute, { bass: true });
+});
+test('Beats sind spielbar', () => {
+  for (const g in GENRES) for (let seed = 0; seed < 200; seed++) {
+    const c = compose(g, seed, seed + 1);
+    assert.equal(c.bars.length, 4);
+    for (const b of c.bars) {
+      assert.ok(b.kick.length && b.bass.length, g);
+      for (const n of b.bass) assert.ok(n.n >= 26 && n.n <= 50 && n.len > 0, `${g} bass ${n.n}`);
+      for (const n of b.mel) assert.ok(n.n >= 45 && n.n <= 96 && n.s >= 0 && n.s < 16, `${g} mel ${n.n}`);
+    }
+  }
+});

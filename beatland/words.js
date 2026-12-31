@@ -1,0 +1,139 @@
+// Macht aus einem gesprochenen Satz Änderungen am Beat. Läuft ohne Internet.
+import { GENRES, hash, clamp } from './genres.js';
+
+export const START = { genre: null, bpm: 140, hard: .45, dark: .5, rain: .55, bass: .6, hats: .5, vol: .9,
+  mute: {}, seed: 1, melody: 1, playing: false };
+
+// Spracherkennung schreibt "Trap" gern als "Trapp" oder "Treppe" und "House" als "Haus".
+const GENRE_WORDS = [
+  ['darktrap', /\b(dark\s*-?trapp?|(dunkl|düster|finster)\w*\s+trapp?|phonk)\b/],
+  ['trap', /\b(trapp?|treppe)\b/],
+  ['drill', /\b(drill?|thrill)\b/],
+  ['house', /\b(house|haus|deephouse)\b/],
+  ['techno', /\b(techno|tekk?no|tekk?|rave)\b/],
+];
+const NOT_YET = [
+  [/\b(rock|metal|punk|gitarren?)\b/, 'ROCK FOLGT', 'Rock kann ich noch nicht. Trap, Dark Trap, Drill, House und Techno gehen.'],
+  [/\b(gesang|singen?|singt|rappen?|rappt|lyrics|songtext|stimme)\b/, 'NOCH OHNE STIMME', 'Gesang kann ich noch nicht, nur Beats.'],
+];
+const LAYERS = [
+  ['hats', '(?:hi\\s*-?\\s*hats?|hihats?|hats?|heads?|becken)'],
+  ['bass', '(?:bass|808|bässe)'],
+  ['melody', '(?:melodien?|melody|synths?|akkorde|klavier|glocken)'],
+  ['drums', '(?:drums?|schlagzeug|trommeln|kick)'],
+];
+const LAYER_NAME = { hats: 'HATS', bass: 'BASS', melody: 'MELODIE', drums: 'DRUMS' };
+const FILLER = new Set(('mach mache machen mir mal bitte ein eine einen einem einer der die das den dem und mit so was etwas ' +
+  'ich will möchte hätte gern gerne jetzt noch dann halt einfach beat beats bit song track musik sound bpm auf in im es ' +
+  'a the me make please with and richtig ganz viel mehr weniger bisschen sehr geil geilen geiler krass okay ok hey').split(' '));
+
+export const tokens = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
+
+// Liefert { next, says, hint, hits, fresh, drop, rest }
+export function understand(text, state) {
+  let t = ' ' + tokens(text).join(' ') + ' ';
+  const next = { ...state, mute: { ...state.mute } };
+  const says = [];
+  let hits = 0, fresh = false, drop = false, hint = '', sign = '';
+  const eat = (re, fn) => {
+    const m = t.match(re);
+    if (!m) return false;
+    t = t.replace(re, ' '); hits++; fn(m); return true;
+  };
+  const amount = () => /\b(viel|deutlich|richtig|extrem|maximal)\b/.test(t) ? 2 : /\b(bisschen|etwas|leicht)\b/.test(t) ? .5 : 1;
+  const amt = amount();
+  const move = (key, d, word) => { next[key] = clamp(next[key] + d * amt); says.push(word); };
+
+  for (const [re, s, h] of NOT_YET) if (re.test(t)) { sign = s; hint = h; }
+
+  for (const [id, re] of GENRE_WORDS) {
+    if (eat(re, () => {
+      const g = GENRES[id];
+      next.genre = id; next.bpm = g.bpm; next.rain = g.look.rain; next.mute = {};
+      next.dark = id === 'darktrap' ? .9 : id === 'house' ? .25 : .55;
+      next.hard = id === 'house' ? .35 : id === 'techno' ? .6 : .5;
+      fresh = true;
+    })) break;
+  }
+
+  // "nur Drums", "ohne Hats", "Melodie weg", "Bass wieder rein"
+  eat(/\b(alles)\s+(wieder\s+)?(rein|an|zurück)\b/, () => { next.mute = {}; says.push('ALLES REIN'); });
+  for (const [id, w] of LAYERS) {
+    const L = LAYER_NAME[id];
+    eat(new RegExp(`\\bnur\\s+(?:die|den|das|noch\\s+)?\\s*${w}\\b`), () => {
+      next.mute = Object.fromEntries(LAYERS.filter(l => l[0] !== id).map(l => [l[0], true]));
+      says.push('NUR ' + L);
+    }) ||
+    eat(new RegExp(`\\b(?:ohne|keine?n?)\\s+(?:die\\s+|den\\s+)?${w}\\b|\\b${w}\\s+(?:weg|raus|aus|stumm)\\b`), () => { next.mute[id] = true; says.push('OHNE ' + L); }) ||
+    eat(new RegExp(`\\b${w}\\s+(?:wieder\\s+)?(?:rein|an|zurück|dazu)\\b`), () => { delete next.mute[id]; says.push(L + ' REIN'); });
+  }
+  eat(/\b(neue|andere)\s+(melodien?|melody)\b/, () => { next.melody = hash(state.melody + 'm' + text); says.push('NEUE MELODIE'); });
+  eat(/\b(mehr|fetter\w*|lauter\w*|viel|dicke\w*|fette\w*)\s+(bass|808|bässe)\b|\b(bass|808)\s+(lauter|fetter|härter|hoch)\b/, () => { delete next.mute.bass; move('bass', .22, 'MEHR BASS'); });
+  eat(/\b(weniger|leiserer)\s+(bass|808)\b|\b(bass|808)\s+(leiser|runter)\b/, () => move('bass', -.22, 'WENIGER BASS'));
+  eat(/\b(mehr|schnellere|viele?)\s+(hi\s*-?\s*hats?|hihats?|hats?)\b/, () => { delete next.mute.hats; move('hats', .3, 'MEHR HATS'); });
+  eat(/\bweniger\s+(hi\s*-?\s*hats?|hihats?|hats?)\b/, () => move('hats', -.3, 'WENIGER HATS'));
+
+  // Wetter
+  eat(/\b(kein(en)?|ohne)\s+regen\b|\bregen\s+(weg|aus)\b/, () => { next.rain = 0; says.push('KEIN REGEN'); }) ||
+  eat(/\b(weniger|leichter|leichten|leichtem)\s+regen\b/, () => { next.rain = clamp(next.rain - .3); says.push('WENIGER REGEN'); }) ||
+  eat(/\b(gewitter|sturm|stürmisch\w*|unwetter|blitze?|donner)\b/, () => { next.rain = 1; says.push('GEWITTER'); }) ||
+  eat(/\b(mehr|viel|starke\w*|heftige\w*)?\s*regen\b/, () => { next.rain = clamp(Math.max(next.rain + .25, .8)); says.push('MEHR REGEN'); });
+
+  // Tempo
+  eat(/\b(\d{2,3})\s*(bpm|beats)?\b/, m => { const n = +m[1]; if (n >= 60 && n <= 200) { next.bpm = n; says.push(n + ' BPM'); } });
+  eat(/\bnicht so schnell\b|\blangsamer\b|\bslower\b/, () => { next.bpm = clamp(next.bpm - 8 * amt, 60, 200); says.push(next.bpm + ' BPM'); });
+  eat(/\bnicht so langsam\b|\bschneller\b|\bfaster\b/, () => { next.bpm = clamp(next.bpm + 8 * amt, 60, 200); says.push(next.bpm + ' BPM'); });
+
+  // Stimmung
+  eat(/\bnicht so (hart|aggressiv|krass)\b|\b(weicher|sanft\w*|chillig\w*|chill|ruhig\w*|entspannt\w*|softer)\b/, () => move('hard', -.25, 'WEICHER'));
+  eat(/\b(härter\w*|harte\w*|hart|aggressiv\w*|brutal\w*|krasser|wütend\w*|harder)\b/, () => move('hard', .25, 'HÄRTER'));
+  eat(/\bnicht so (dunkel|düster)\b|\b(heller|fröhlich\w*|happy|sonnig\w*)\b/, () => move('dark', -.3, 'HELLER'));
+  eat(/\b(dunkl\w*|dunkel|düster\w*|böse\w*|gruselig\w*|creepy|finster\w*|darker)\b/, () => move('dark', .25, 'DUNKLER'));
+
+  eat(/\b(drop|dropp\w*|abriss|bassdrop)\b/, () => { drop = true; says.push('DROP'); });
+  eat(/\s(neu|neue[rsnm]?|andere[rsnm]?|anders|nochmal|überrasch\w*)\b/, () => { fresh = true; next.fromWords = true; says.push('NEU'); });
+  eat(/\blauter\b/, () => { next.vol = clamp(next.vol + .2, 0, 1.2); says.push('LAUTER'); });
+  eat(/\bleiser\b/, () => { next.vol = clamp(next.vol - .2, .1, 1.2); says.push('LEISER'); });
+  if (tokens(text).length <= 4) {
+    eat(/\b(stopp?|pause|ruhe|halt|aus)\b/, () => { next.playing = false; says.push('PAUSE'); }) ||
+    eat(/\b(weiter|play|start|los|an)\b/, () => { next.playing = true; says.push('WEITER'); });
+  }
+
+  const rest = tokens(t).filter(w => !FILLER.has(w));
+  const quiet = says.includes('PAUSE');
+  if (hits && !quiet) next.playing = true;
+
+  // Kein Befehl dabei? Dann baut der Satz selbst eine neue Welt.
+  if (!hits && !sign && tokens(text).length) { fresh = true; next.playing = true; }
+  if (!next.genre && !sign && !quiet) {
+    const ids = Object.keys(GENRES); next.genre = ids[hash(text) % ids.length];
+    if (!says.some(s => s.endsWith('BPM'))) next.bpm = GENRES[next.genre].bpm;
+    fresh = true;
+  }
+  if (fresh) {
+    next.seed = hash(tokens(text).join(' ') + (next.fromWords ? state.seed : ''));
+    next.melody = next.seed;
+  }
+  delete next.fromWords;
+  if (!sign) {
+    const name = next.genre ? GENRES[next.genre].name.toUpperCase() : '';
+    sign = fresh ? `${name} ${next.bpm}` : says.slice(-2).join(' ') || name;
+  }
+  return { next, sign, hint, hits, fresh, drop, rest };
+}
+
+// Antwort der KI prüfen, bevor sie irgendetwas verändert.
+export function fromAI(a, state, text) {
+  if (!a || typeof a !== 'object' || !GENRES[a.genre]) return null;
+  const num = (v, d, lo = 0, hi = 1) => Number.isFinite(+v) && v !== null ? clamp(+v, lo, hi) : d;
+  const g = GENRES[a.genre];
+  const seed = hash(tokens(text).join(' '));
+  const mute = {};
+  if (Array.isArray(a.mute)) for (const m of a.mute) if (LAYER_NAME[m]) mute[m] = true;
+  return {
+    next: { ...state, genre: a.genre, bpm: Math.round(num(a.bpm, g.bpm, 60, 200)), hard: num(a.hard, .5), dark: num(a.dark, .5),
+      rain: num(a.rain, g.look.rain), bass: num(a.bass, .6), hats: num(a.hats, .5), mute, seed, melody: seed, playing: true },
+    sign: String(a.sign || g.name).replace(/[^\p{L}\p{N}\s.:&-]/gu, '').trim().slice(0, 18).toUpperCase() || g.name.toUpperCase(),
+    fresh: true, drop: false, hint: '', hits: 1, rest: [],
+  };
+}
