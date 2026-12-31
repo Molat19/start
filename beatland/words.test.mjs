@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { understand, fromAI, nextWorld, goTo, START } from './words.js';
+import { understand, fromAI, nextWorld, goTo, learn, START } from './words.js';
+import { SAY } from './klaenge.js';
 import { WORLDS, WORLD_IDS, GROUPS } from './worlds.js';
 import { PLACES } from './places.js';
 import { compose } from './sound.js';
@@ -86,8 +87,8 @@ test('Die Reise zeigt alle Welten, bevor sich eine wiederholt', () => {
     const n = nextWorld(st); assert.ok(WORLDS[n] && n !== st.world);
   }
 });
-test('Rock wird ehrlich abgelehnt und ändert nichts', () => {
-  const r = u('mach Rock'); assert.equal(r.next.genre, 'trap'); assert.equal(r.next.seed, 5); assert.ok(r.hint);
+test('Gesang wird ehrlich abgelehnt und ändert nichts', () => {
+  const r = u('sing mir was mit Gesang'); assert.equal(r.next.genre, 'trap'); assert.equal(r.next.seed, 5); assert.ok(r.hint);
 });
 test('KI-Antwort wird begrenzt', () => {
   assert.equal(fromAI({ genre: 'polka' }, START, 'x'), null);
@@ -105,4 +106,28 @@ test('Beats sind spielbar', () => {
       for (const n of b.mel) assert.ok(n.n >= 45 && n.n <= 96 && n.s >= 0 && n.s < 16, `${g} mel ${n.n}`);
     }
   }
+});
+test('Rock und seine Verwandten', () => {
+  for (const t of ['mach mir einen Rock Beat', 'Punkrock', 'Heavy Metal', 'Hardrock', 'Punk', 'Grunge']) { const r = u(t, START); assert.equal(r.next.genre, 'rock', t); assert.ok(r.fresh, t); }
+  assert.ok(u('Punk', START).next.bpm > 150); assert.ok(u('Heavy Metal', START).next.hard > .8);
+  for (let i = 1; i < 60; i++) { const s = compose('rock', i, i); for (const b of s.bars) { assert.deepEqual(b.snare, [4, 12]); for (const n of [...b.gtr.riff, ...b.gtr.open]) { assert.ok(n.n[0] >= 36 && n.n[0] <= 52); assert.equal(n.n[1] - n.n[0], 7); } } }
+});
+test('Instrumente per Stimme, der Beat bleibt', () => {
+  for (const [t, slot, ids] of [['mit Geige', 'lead', ['geige', 'geigelangsam', 'geigen']], ['Klavier', 'lead', null], ['mach die Sitar rein', 'lead', ['sitar']], ['ich will ein Cello', 'lead', null], ['mit Bongos', 'perc', ['bongo']], ['echtes Schlagzeug', 'drums', null], ['Drumcomputer', 'drums', ['lab']], ['Slapbass', 'bass', ['slapbass']], ['Kirchenorgel', 'lead', null], ['E-Gitarre', 'lead', null], ['Chor', 'lead', null], ['Spieldose', 'lead', ['spieldose']]]) {
+    const r = u(t); assert.ok(r.next.pick[slot], t); if (ids) assert.ok(ids.includes(r.next.pick[slot]), t + ': ' + r.next.pick[slot]); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.travel, false, t); assert.equal(r.next.world, 'regen', t);
+  }
+  const k = u('mit Klavier'), n = u('ohne Klavier', k.next); assert.ok(!n.next.pick.lead); assert.ok(n.next.no.includes('steinway')); assert.ok(!u('Klavier', n.next).next.no.includes('steinway'));
+  const z = u('Klavier und Geige'); assert.ok(z.next.pick.lead && /geige/.test(z.next.pick.second)); const o = u('nur Harfe'); assert.ok(o.next.mute.drums && o.next.mute.bass && !o.next.mute.melody);
+  assert.notEqual(u('andere Drums').next.drumset, on.drumset); assert.equal(u('andere Drums').fresh, false); assert.equal(u('andere Drums').next.sound, on.sound);
+  const a = u('andere Klänge', k.next); assert.notEqual(a.next.sound, on.sound); assert.deepEqual(a.next.pick, {}); assert.equal(a.fresh, false); assert.ok(u('anderer Bass').next.pick.bass);
+  const d = u('Dark Trap mit Cello und Regen', START); assert.equal(d.next.genre, 'darktrap'); assert.ok(d.fresh && /cell/.test(d.next.pick.lead)); assert.equal(u('Trap mit 808').next.pick.drums, undefined);
+  const f = u('House', d.next); assert.deepEqual(f.next.pick, {}); assert.equal(f.next.sound, f.next.seed);
+});
+test('Namen aus dem Verzeichnis und kein Instrument klaut einen Ort', () => {
+  learn([{ id: 'xy', n: 'Gestrichenes Glas', a: 'inst', g: 'Flächen' }]); assert.equal(u('gestrichenes Glas').next.pick.pad, 'xy'); learn([]);
+  for (const s of SAY) { const t = s.name.toLowerCase(); assert.ok(u(t).next.pick[s.slot], t); assert.equal(u(t).next.world, 'regen', t); }
+  for (const w of WORLD_IDS) assert.deepEqual(u(WORLDS[w].name).next.pick, {}, WORLDS[w].name);
+});
+test('KI darf ein Instrument vorschlagen', () => {
+  assert.equal(fromAI({ genre: 'rock', instrument: 'Hammondorgel' }, START, 'x').next.genre, 'rock'); assert.ok(fromAI({ genre: 'trap', instrument: 'Sitar' }, START, 'x').next.pick.lead === 'sitar'); assert.deepEqual(fromAI({ genre: 'trap', instrument: 42 }, START, 'x').next.pick, {});
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Beatland Prototyp</title>
-<meta name="claude:search" content="Ein Musikspielzeug auf Deutsch: Man spricht oder schreibt einen Satz, daraus entstehen ein Beat und eine Landschaft. Zweiundfünfzig Orte, darunter Berge, Flüsse, Meer, Wald, Autobahn, Auto, Schiff, Tonstudios, Plattenladen und Städte wie Tokio, Paris, New York und Berlin, wachsen mit jedem Wort und bewegen sich ruhig im Takt. Genres sind Trap, Dark Trap, Drill, House und Techno. Auch bekannt als Beatmaker, Groovebox oder Musik-Visualizer.">
+<meta name="claude:search" content="Ein Musikspielzeug auf Deutsch: Man spricht oder schreibt einen Satz, daraus entstehen ein Beat und eine Landschaft. Die Welt baut sich von allein auf, von einzelnen Atomen über Moleküle und Kristalle zu Linien, Dingen, Wasser und Luft. Zweiundfünfzig Orte, darunter Berge, Flüsse, Meer, Wald, Autobahn, Schiff, Tonstudios, Plattenladen und Städte wie Tokio, Paris, New York und Berlin. Große Klangbibliothek mit über zweihundert Instrumenten und fast dreitausend Aufnahmen. Genres sind Trap, Dark Trap, Drill, House, Techno und Rock. Auch bekannt als Beatmaker, Groovebox oder Musik-Visualizer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 @font-face { font-family: Saira; src: url(saira-300.woff2) format('woff2'); font-weight: 300; font-display: swap; }
@@ -37,18 +37,22 @@ input[type=text]:focus { border-color: var(--neon); box-shadow: 0 9px 14px -11px
 #drop { position: absolute; inset: 15px; min-height: 0; border-radius: 50%; background: #16090b; font-weight: 500; }
 #drop:active { background: var(--neon); }
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-#play, #next, #open { padding: 0 4px; font-size: 20px; white-space: nowrap; text-shadow: 0 0 10px #000; }
-#places { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); border: 0; color: inherit; background: rgb(6 8 10 / .72); backdrop-filter: blur(16px); overflow-y: auto; overscroll-behavior: contain; }
-#places::backdrop { background: none; }
-#places > div:first-child { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: 0 auto 10px; }
-#places h1 { margin: 0; font-weight: 500; font-size: 26px; }
-#list { max-width: 1180px; margin: auto; columns: 4 210px; column-gap: 34px; }
-#list section { break-inside: avoid; padding-bottom: 22px; }
-#list h2 { margin: 0 0 2px; font-weight: 300; font-size: 18px; color: var(--dim); }
-#list button { display: block; width: 100%; padding: 0; text-align: left; font-size: 22px; }
-#list button:hover, #list button[aria-current] { color: var(--neon); }
+#play, #next, #open, #tune { padding: 0 4px; font-size: 20px; white-space: nowrap; text-shadow: 0 0 10px #000; }
+dialog { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); border: 0; color: inherit; background: rgb(6 8 10 / .72); backdrop-filter: blur(16px); overflow-y: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: none; }
+dialog > div:first-child { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; margin: 0 auto 10px; }
+dialog h1 { margin: 0; font-weight: 500; font-size: 26px; }
+#list, #instruments { max-width: 1180px; margin: auto; columns: 4 210px; column-gap: 34px; }
+section { break-inside: avoid; padding-bottom: 22px; }
+section h2 { margin: 0 0 2px; font-weight: 300; font-size: 18px; color: var(--dim); }
+section button { display: block; width: 100%; padding: 0; text-align: left; font-size: 22px; }
+section button:hover, section button[aria-current] { color: var(--neon); }
+#instruments button { font-size: 20px; }
+#sounds { padding-top: 0; } #sounds > div:first-child { position: sticky; top: 0; z-index: 1; padding: max(14px, env(safe-area-inset-top)) 0 10px; background: rgb(8 10 13); box-shadow: 0 0 0 100vmax rgb(8 10 13); clip-path: inset(0 -100vmax); } #sounds span { display: flex; gap: 22px; }
+#count { width: 100%; max-width: 1180px; margin: 0 auto 22px; color: var(--dim); }
+[data-load] { opacity: .5; }
 [hidden] { display: none !important; }
-@media (max-width: 480px) { #next { display: none; } #places { font-size: 18px; } #list { columns: 2; column-gap: 20px; } #list button { font-size: 20px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } }
+@media (max-width: 480px) { header { gap: 10px; } #next { display: none; } dialog { font-size: 18px; } #list, #instruments { columns: 2; column-gap: 20px; } section button { font-size: 20px; } #instruments button { font-size: 18px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } }
 @media (max-height: 420px) { #hint { display: none; } footer { padding-top: 30px; } }
 </style>
 </head>
@@ -57,13 +61,14 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 <header>
   <p id="state" aria-live="polite"><b id="genre">Beatland</b><span id="info">Noch ist hier nichts.</span></p>
   <button id="open" type="button" aria-haspopup="dialog">Orte</button>
+  <button id="tune" type="button" aria-haspopup="dialog">Klänge</button>
   <button id="next" type="button" hidden>Weiterziehen</button>
   <button id="play" type="button" hidden>Pause</button>
   <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
 </header>
 <footer>
   <form id="form" autocomplete="off">
-    <p id="hint" aria-live="polite">Sag oder schreib, was du hören willst. Jedes Wort baut ein Stück von einem Ort.</p>
+    <p id="hint" aria-live="polite">Sag oder schreib, was du hören willst. Jedes Wort bringt ein paar Atome mit.</p>
     <button id="mic" type="button" aria-pressed="false" aria-label="Sprechen" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
     <input id="say" type="text" aria-label="Was willst du hören?" placeholder="Dunkler Drill, viel Regen" enterkeyhint="go" maxlength="160">
     <div id="knob">
@@ -74,6 +79,7 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   </form>
 </footer>
 <dialog id="places" aria-labelledby="places-title"><div><h1 id="places-title">Wohin?</h1><button id="close" type="button">Schließen</button></div><div id="list"></div></dialog>
+<dialog id="sounds" aria-labelledby="sounds-title"><div><h1 id="sounds-title">Klänge</h1><span><button id="dice" type="button" hidden>Andere Klänge</button><button id="quiet" type="button">Schließen</button></span></div><p id="count">Lädt.</p><div id="instruments"></div></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

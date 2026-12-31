@@ -25,6 +25,11 @@ export const GENRES = {
     scales: ['phryg', 'moll'], prog: [[0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 5, 5]],
     look: { rain: .45, sign: 4 },
   },
+  rock: {
+    name: 'Rock', bpm: 116, swing: 0, worlds: ['canyon', 'studiokeller', 'landstrasse', 'hochland', 'stadt', 'vulkan', 'tankstelle'],
+    scales: ['moll', 'dor'], prog: [[0, 5, 2, 6], [0, 3, 5, 6], [0, 0, 5, 6], [0, 6, 5, 6], [0, 2, 3, 5]],
+    look: { rain: .4, sign: 1 },
+  },
 };
 
 // Zufall mit festem Startwert: derselbe Satz ergibt immer dieselbe Landschaft und denselben Beat.

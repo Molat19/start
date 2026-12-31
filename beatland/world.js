@@ -5,8 +5,10 @@ import { WORLDS } from './worlds.js';
 import { P, MX, MZ, path, GROUPS } from './shaders.js';
 import { MESHES, PRIMS, CAP, rockMesh, norm, cross } from './meshes.js';
 import { PLACES, MOMENT, Build, wordLight, slope } from './places.js';
+import { N, WIDE, SHADERS, STUFF, label, matter, adrift } from './atoms.js';
 
 const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+const step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], ease = g => g * g * (3 - 2 * g), ONE = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const RED = [1, .085, .055], GAP = 24, FULL = 620, STRIDE = 14, COLORS = ['hor', 'top', 'amb', 'sunC', 'low', 'flat', 'steep', 'high', 'water', 'tip'];
 const PARTS = [1500, 1300, 420, 700, 1200, 60, 0, 110];
@@ -20,11 +22,11 @@ export class World {
     if (!gl || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) throw new Error('webgl2');
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     this.canvas = canvas; this.fixed = fixed; this.calm = calm; this.scale = fixed || Math.min(devicePixelRatio || 1, 1.5); this.prog = {};
-    gl.getExtension('KHR_parallel_shader_compile'); for (const [k, [v, f]] of Object.entries(P)) this.prog[k] = this.start(v, f, k);   // alle anstoßen, erst beim ersten Gebrauch darauf warten
-    Object.assign(this, { t: 0, z: 0, z0: 0, set0: [0, 0], front: 0, frontTo: 0, veil: 0, sink: false, sign: 0, signOn: .35, signTo: .35, beat: [0, 0, 0, 0], swell: 0, scan: [0, 0], flash: 0, flashAt: [], gain: 1, rain: .3, rainTo: .3, light: 1, lightTo: 1,
-      speed: .8, speedTo: .8, hard: .3, camY: 1.8, cam: [0, 1.8, 0], words: [], slots: new Map(), rows: new Map(), text: { on: 0, to: 0, s: '' }, ms: [], id: 'regen', world: WORLDS.regen, place: PLACES.regen, seed: [3.1, 7.7], maps: [this.map(), this.map()] });
+    gl.getExtension('KHR_parallel_shader_compile'); for (const [k, [v, f]] of Object.entries({ ...SHADERS, ...P })) this.prog[k] = this.start(v, f, k);   // alle anstoßen, erst beim ersten Gebrauch darauf warten
+    Object.assign(this, { t: 0, z: 0, z0: 0, set0: [0, 0], front: 0, made: [0, 0, 0, 0], gen: null, live: false, free: 0, freeTo: 1, textY: -3.0, sign: 0, signOn: .35, signTo: .35, beat: [0, 0, 0, 0], swell: 0, scan: [0, 0], flash: 0, flashAt: [], gain: 1, rain: .3, rainTo: .3, light: 1, lightTo: 1,
+      speed: .8, speedTo: .8, hard: .3, camY: 1.8, cam: [0, 1.8, 0], words: [], slots: new Map(), rows: new Map(), text: { on: 0, to: 0, s: '' }, ms: [], id: 'regen', world: WORLDS.regen, place: {}, still: null, back: null, ride: null, movers: [], gems: new Map(), moment: null, nextMoment: 1e9, t0: 0, seed: [3.1, 7.7], maps: [this.map(), this.map()] });
     this.geometry(); this.noise(); this.initText(); this.vao0 = gl.createVertexArray();
-    this.startBake(this.world, this.seed); while (this.baking) this.bakeStep(99); this.maps.reverse(); this.heights = this.nextHeights; this.arrive();
+    this.atoms(); this.heights = new Float32Array(256 * 512 * 4);
   }
   start(vs, fs, name) { const gl = this.gl, p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); return { p, sh, name, u: null }; }
   program(name) {
@@ -73,8 +75,8 @@ export class World {
   }
   initText() { this.tc = document.createElement('canvas'); this.tc.width = 2048; this.tc.height = 256; this.tx = this.tc.getContext('2d'); this.textTex = this.gl.createTexture(); this.drawText(' '); }
   drawText(s) {
-    const gl = this.gl, x = this.tx; x.clearRect(0, 0, 2048, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '26px'; let px = 150; const font = () => { x.font = `300 ${px}px Saira, "Arial Narrow", sans-serif`; }; font(); const w = x.measureText(s).width; if (w > 1880) { px *= 1880 / w; font(); }
-    x.fillText(s, 1037, 138); this.textW = Math.min(1880, w) + 120; gl.bindTexture(gl.TEXTURE_2D, this.textTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.tc); gl.generateMipmap(gl.TEXTURE_2D);
+    const gl = this.gl, x = this.tx; x.clearRect(0, 0, 2048, 256); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '26px'; let px = 150; const font = () => { x.font = `300 ${px}px Saira, "Arial Narrow", sans-serif`; }; font(); const parts = s.split(/([₀-₉]+)/).filter(Boolean).map(q => /[₀-₉]/.test(q) ? [[...q].map(c => c.charCodeAt(0) - 0x2080).join(''), .58, .20] : [q, 1, 0]), wide = (q, k) => { const f = px; px *= k; font(); const w = x.measureText(q).width; px = f; font(); return w; }, total = () => parts.reduce((a, [q, k]) => a + wide(q, k), 0); let w = total(); if (w > 1880) { px *= 1880 / w; font(); }
+    { let X = 1037 - total() / 2; x.textAlign = 'left'; for (const [q, k, d] of parts) { const L = wide(q, k), f = px; px *= k; font(); x.fillText(q, X, 138 + f * d); px = f; X += L; } font(); x.textAlign = 'center'; } this.textW = Math.min(1880, w) + 120; gl.bindTexture(gl.TEXTURE_2D, this.textTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.tc); gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   target(w, h, ms) {
@@ -90,20 +92,66 @@ export class World {
     this.main = this.target(w, h, ms); this.ref = this.target(Math.max(2, w >> 1), Math.max(2, h >> 1), 0); this.mips = []; for (let i = 1; i <= 5; i++) { const a = w >> i, b = h >> i; if (Math.min(a, b) < 4) break; this.mips.push(this.target(a, b)); }
   }
 
+  // ---- Atome: je Atom vier Bildpunkte (Start, Platz im Kristall, Ziel im Bild, Farbe) ----
+  atoms() {
+    const gl = this.gl, H = N * 4 / WIDE; this.atomData = new Float32Array(WIDE * H * 4); this.atomTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.atomTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WIDE, H); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    this.bondVAO = gl.createVertexArray(); gl.bindVertexArray(this.bondVAO); this.bondBuf = this.buffer(12 * 24000, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(0, 1); gl.bindVertexArray(null); this.bondN = 0;
+    this.stuff = matter('wasser', N); this.fillAtoms(0, adrift); this.fillAtoms(1, this.stuff.pos); this.fillAtoms(3, this.stuff.col); this.sendAtoms(); this.late = 0;
+  }
+  fillAtoms(k, a) { const d = this.atomData; for (let i = 0, n = Math.min(N, a.length / 4); i < n; i++) for (let c = 0; c < 4; c++) d[(i * 4 + k) * 4 + c] = a[i * 4 + c]; }
+  sendAtoms() { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.atomTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDE, N * 4 / WIDE, gl.RGBA, gl.FLOAT, this.atomData); }
+  // Wohin jedes Atom gehört: Die meisten spannen das Netz des Geländes auf, die anderen sitzen auf den Dingen, ein paar schweben in der Luft. Nachbarn im Kristall bleiben Nachbarn, so werden aus Verbindungen Strecken.
+  targets(z0, x0) {
+    const s = this.stuff, T = new Float32Array(N * 4), wo = this.world, r = rng(hash(this.at + '|ziel')), things = [], room = !!wo.room, wet = wo.surface !== 4 && !wo.road[1], floor = wo.floor || 0, fwd = this.look0 || [0, 0, 1];
+    const take = (b, dx = 0, dy = 0, dz = 0) => { if (b) for (const p of b.parts) if (!p.soft && p.f[6] !== 2) { const f = p.f, z = f[2] + dz; if (z - z0 < 1.2 && !room || z - z0 > 230) continue; const y = f[1] < -50 ? Math.max(this.heightAt(f[0], z), wet ? -.4 : -9) + f[1] + 99 : f[1]; const big = f[3] * f[4] + f[5] * f[4] + f[3] * f[5]; things.push([f[0] + dx, y + dy, z, f[3], f[4], f[5], f[6] >= 50 ? 0 : f[9], f[6] >= 50, Math.min(9, Math.sqrt(big)) / (6 + Math.hypot(f[0] + dx - x0, z - z0))]); } };
+    take(this.still); for (const o of this.rows.values()) take(o); for (const o of this.gems.values()) take(o.b); if (room) take(this.ride, x0, floor, z0); let sum = 0; for (const t of things) t[8] = sum += t[8]; const share = things.length ? room ? .86 : Math.min(.26, sum * .045) : 0;
+    for (let i = 0; i < s.n; i++) { const v = r(), a = i * 4, lx = s.pos[a] / s.R, ly = s.pos[a + 1] / s.R, lz = s.pos[a + 2] / s.R; if (v < share) { const q = r() * sum; let lo = 0, hi = things.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (things[m][8] < q) lo = m + 1; else hi = m; } const [x, y, z, w, h, d, yaw, flat] = things[lo]; let X = (r() - .5) * w, Y = r() * h, Z = flat ? 0 : (r() - .5) * d; if (!flat) { const f = Math.floor(r() * 4); if (f < 2) X = (f ? .5 : -.5) * w; else if (f === 2) Z = -.5 * d; else Y = h; } else X *= 1 - Y / h * .8;
+        T.set([x + X * Math.cos(yaw) + Z * Math.sin(yaw), y + Y, z - X * Math.sin(yaw) + Z * Math.cos(yaw), 2], a); }
+      else if (v > .95) { const d = 12 + r() * 150, u = (r() * 2 - 1) * .8; T.set([x0 + u * d, 3 + r() * d * .30, z0 + d, 3], a); }
+      else { const d = 1.6 * Math.exp((lz + 1) / 2 * 4.75) * (1 + ly * .09), g = d < 16 ? 2 : d < 60 ? 4 : 16, x = Math.round((x0 + Math.tan(lx * 1.02 + ly * .03) * d + fwd[0] * d) / g) * g, z = Math.round((z0 + d) / g) * g, y = Math.max(this.heightAt(x, z), wet ? .02 : room ? floor : -99); T.set([x, y + .03, z, 1], a); } }
+    return T;
+  }
+
   // ---- Was die App ruft ----
   say(s, hold = 0) { if (s && s !== this.text.s) { this.text.s = s; this.drawText(s); this.text.on = Math.min(this.text.on, .2); } this.text.to = s ? 1 : 0; this.text.until = hold ? this.t + hold : 0; }
-  word(w) {                                                      // ein Wort: das Land wächst ein Stück, irgendwo geht ein kleines Licht an
-    this.words.push({ h: hash(w.toLowerCase()), len: w.length }); if (this.words.length > 20) this.words.shift(); if (!this.sink) this.frontTo = Math.min(FULL, Math.max(this.frontTo, 60) + 55);
-    const first = Math.ceil((this.z + 20) / GAP); let k = first; while (this.slots.has(k) && k < first + 9) k++; this.slots.set(k, this.thing(k, this.words.at(-1)));
+  word(w) {                                                      // ein Wort: im Leeren kommen Atome dazu, an einem Ort geht irgendwo ein kleines Licht an
+    this.words.push({ h: hash(w.toLowerCase()), len: w.length }); if (this.words.length > 20) this.words.shift(); this.freeTo = Math.min(150, this.freeTo + 7 + w.length);
+    if (!this.live || this.gen) return; const first = Math.ceil((this.z + 20) / GAP); let k = first; while (this.slots.has(k) && k < first + 9) k++; this.slots.set(k, this.thing(k, this.words.at(-1)));
   }
   ripple(v) { this.beat[0] = Math.max(this.beat[0], v * .6); }
-  set(st, { fresh = false } = {}) {
+  // secs: so lange darf der Aufbau dauern, dann kommt der Drop
+  set(st, { fresh = false, secs = 0 } = {}) {
     const g = GENRES[st.genre]; if (!g) return; const wo = WORLDS[st.world]; this.rainTo = st.rain; this.hard = st.hard; this.signTo = 0; this.speedTo = 1 + st.hard * .8; this.lightTo = 1.24 - st.dark * .62;
-    if (fresh || st.world !== this.id) { this.id = st.world; const s = hash(st.seed + st.world), seed = [s % 997 / 7, s % 983 / 11]; this.sink = true; this.pending = { id: st.world, wo, seed, sign: g.look.sign }; this.startBake(wo, seed); }
+    if (fresh || st.world !== this.id || (!this.live && !this.gen)) { this.id = st.world; const s = hash(st.seed + st.world), seed = [s % 997 / 7, s % 983 / 11]; this.begin({ id: st.world, wo, seed, sign: g.look.sign }, secs || (this.live ? 7 : 12)); }
+  }
+  begin(to, T) {
+    const old = this.live || this.gen?.late, B = old ? Math.min(2.1, T * .3) : 0; this.startBake(to.wo, to.seed); this.stuff = matter(STUFF[to.id][0], N);
+    if (this.live) { this.fillAtoms(0, this.targets(this.z, this.camX).map((v, i) => i % 4 === 3 ? (i * .6180339) % 1 : v)); this.late = 1; } else if (!this.gen) { this.fillAtoms(0, adrift); this.late = 0; }
+    // Ein Umzug, während noch gebaut wird: Das halbe Land löst sich einfach von dort aus wieder auf
+    this.gen = { to, T, B, t: 0, rate: 1, late: this.late, from: this.made.slice(), deep: T > 9.5, swapped: false, told: 0 }; this.live = false; const d = this.atomData; for (let i = 0; i < N; i++) d[(i * 4 + 2) * 4 + 3] = 0;
+    this.fillAtoms(1, this.stuff.pos); this.fillAtoms(3, this.stuff.col); this.sendAtoms(); const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.bondBuf); this.bondN = Math.min(24000, this.stuff.bonds.length / 3); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.stuff.bonds, 0, this.bondN * 3); this.signTo = 0;
+  }
+  hurry(secs) { const g = this.gen; if (g) g.rate = Math.max(1, (g.T - g.t) / Math.max(.35, secs)); }
+  // Ein Schritt im Aufbau. u läuft von 0 (alles dunkel, Atome sammeln sich) bis 1 (der Ort steht)
+  grow(dt) {
+    const g = this.gen; if (this.baking) this.bakeStep(dt > .12 ? 5 : 2); if (!g) return; const off = g.B * .5, ready = g.swapped || !this.baking; let t = g.t + dt * g.rate; const u0 = (t - off) / (g.T - off); if (!ready && u0 > .34) t = off + .34 * (g.T - off);   // nie schneller als die Karte fertig wird
+    g.t = Math.min(g.T, t); const b = g.B ? g.t / g.B : 1, u = clamp((g.t - off) / (g.T - off)), back = g.from, G = this.atomU ||= [0, 0, 1, 0]; g.u = u;
+    if (g.t < g.B || !g.swapped) this.made = [back[0] * (1 - step(.55, 1, b)), back[1] * (1 - step(.2, .8, b)), back[2] * (1 - step(.1, .5, b)), back[3] * (1 - step(0, .4, b))];
+    if (!g.swapped && b >= 1 && u >= .30 && !this.baking) this.arriveAt(g);
+    if (g.swapped) this.made = [clamp((u - .44) / .30), clamp((u - .60) / .33), clamp((u - .74) / .23), clamp((u - .78) / .22)];
+    const big = .62, small = 1.15 / this.stuff.R, zoom = g.late && !g.deep ? 1 : step(.13, .50, u); G[0] = clamp(u / (g.late ? .28 : .15)); G[2] = big * (small / big) ** zoom; G[1] = g.late && !g.deep ? 99 : Math.min(this.stuff.R + 1, 1.08 / G[2]); if (g.late && !g.deep) G[2] = small * (1.25 - .25 * step(.1, .5, u)); G[3] = clamp((u - .44) / .30);
+    if (u > .14 && !g.told) { g.told = 1; this.say(label(g.to.id), 0); this.told = this.t; } if (u > .60 && g.told === 1) { g.told = 2; this.text.to = 0; }
+    this.front = this.world.room ? 260 : g.swapped ? Math.min(FULL, 24 + 1.5 * 2 ** (this.made[0] * 12)) : this.front;
+    if (g.t >= g.T) { this.gen = null; this.live = true; this.made = [1, 1, 1, 1]; this.front = FULL; this.nextMoment = this.t + 12 + Math.random() * 10; this.textY = .95; this.say(this.world.name.toUpperCase(), 3.2); }
+  }
+  arriveAt(g) {                                                  // im Dunkeln wird der Ort getauscht
+    g.swapped = true; this.maps.reverse(); this.heights = this.nextHeights; ({ id: this.at, wo: this.world, seed: this.seed, sign: this.sign } = g.to); const wo = this.world; this.place = PLACES[this.at]; this.z = wo.cam.still ? 40 : this.z % MZ; this.front = wo.room ? 260 : 24; this.camJump = true; this.arrive();
+    const f = Math.ceil((this.z + 22) / GAP); for (let k = f; k < f + 9 && this.words.length; k++) this.slots.set(k, this.thing(k, this.words[(k - f) % this.words.length])); for (const o of this.slots.values()) o.grow = 1; g.aim = true;
   }
   pause() { this.speedTo = .3; this.signTo = 0; }
-  hit(k, v) { if (k === 'kick') this.beat[0] = 1; if (k === 'bass') this.beat[3] = v; if (k === 'impact') { this.gain = this.calm ? 1 : 1.10; if (!this.world.room) this.scan = [6, .9]; this.frontTo = FULL; this.signOn = .9; if (this.rain > .6) this.lightning(.6); } }
-  lightning(v = 1) { if (this.calm || !this.world.storm || this.sink || this.t - (this.lastFlash ?? -9) < 9) return false; this.lastFlash = this.t; this.flashAt = [[this.t, v * .6], [this.t + .5, v]]; return true; }
+  hit(k, v) { if (k === 'kick') this.beat[0] = 1; if (k === 'bass') this.beat[3] = v; if (k === 'mel' && !this.live) this.beat[0] = Math.max(this.beat[0], v * .7);
+    if (k === 'impact') { this.gain = this.calm ? 1 : 1.10; this.hurry(.35); if (this.live && !this.world.room) this.scan = [6, .9]; this.signOn = .9; if (this.rain > .6) this.lightning(.6); } }
+  lightning(v = 1) { if (this.calm || !this.world.storm || !this.live || this.t - (this.lastFlash ?? -9) < 9) return false; this.lastFlash = this.t; this.flashAt = [[this.t, v * .6], [this.t + .5, v]]; return true; }
 
   build(seed, side = 1) { const b = new Build(this, rng(hash(`${this.seed[0]}|${this.world.kind}|${seed}`))); b.wide = this.world.wide; b.side = side; b.cloud = this.world.surface === 5; b.street = this.world.kind === 14; return b; }
   thing(k, w) { const r = rng(hash(w.h + ':' + (k % 5))), pl = this.place, side = pl.side || (r() < .5 ? -1 : 1), z = k * GAP + r() * 9, b = this.build(w.h + 'w' + k, side); wordLight(b, w, z, side, pl.word || 'mast', this.world.lamp, pl.wordX); return { b, z, grow: 0 }; }
@@ -118,22 +166,18 @@ export class World {
   }
 
   frame(dt) {
-    dt = Math.min(dt, .1); this.t += dt; const t = this.t, E = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt / s)); let wo = this.world;
+    const real = Math.min(dt, 2); dt = Math.min(dt, .1); this.t += dt; const t = this.t, E = (a, b, s) => a + (b - a) * (1 - Math.exp(-dt / s)); let wo = this.world;
     this.beat = this.beat.map((v, i) => v * Math.exp(-dt / [.30, .2, .1, .7][i])); this.swell = E(this.swell, this.beat[3], .25); this.gain = E(this.gain, 1, .9); this.scan[0] += dt * 60; this.scan[1] *= Math.exp(-dt / 1.6);
     this.flash = 0; for (const [a, v] of this.flashAt) if (t > a) this.flash += v * Math.exp(-(t - a) / .28) * (1 - Math.exp(-(t - a) / .04));
-    this.speed = E(this.speed, this.calm ? .35 : this.speedTo, 2); this.z += this.speed * wo.cam.v * dt; this.rain = E(this.rain, this.rainTo, 1.5); this.light = E(this.light, this.lightTo, 2); this.signOn = E(this.signOn, this.sink ? 0 : this.signTo, this.sink ? .4 : 2.6);
-    this.front = E(this.front, this.frontTo, 2.2); this.veil = E(this.veil, this.sink ? 1.03 : 0, this.sink ? .38 : 1.3); if (this.baking && this.veil > .5) this.bakeStep(2);
-    if (this.sink && this.veil > .985 && !this.baking) {         // alles im Nebel: jetzt wird der Ort getauscht
-      this.sink = false; this.maps.reverse(); this.heights = this.nextHeights; ({ id: this.at, wo: this.world, seed: this.seed, sign: this.sign } = this.pending); wo = this.world; this.place = PLACES[this.at]; this.z = wo.cam.still ? 40 : this.z % MZ; this.front = wo.room ? 260 : 40; this.frontTo = FULL; this.arrive();
-      const f = Math.ceil((this.z + 22) / GAP); for (let k = f; k < f + 9 && this.words.length; k++) { const o = this.thing(k, this.words[(k - f) % this.words.length]); o.wait = t + 1.6 + (k - f) * .5; this.slots.set(k, o); }
-    }
-    const lastK = Math.floor((this.z + 230) / GAP); if (!this.sink && this.words.length && this.frontTo > 300 && !this.slots.has(lastK)) this.slots.set(lastK, this.thing(lastK, this.words[lastK % this.words.length]));
+    this.speed = E(this.speed, this.calm ? .35 : this.speedTo, 2); if (this.live) this.roll = E(this.roll ?? 0, 1, 1.4); else this.roll = E(this.roll ?? 0, 0, .5); this.z += this.speed * wo.cam.v * this.roll * dt; this.rain = E(this.rain, this.rainTo, 1.5); this.light = E(this.light, this.lightTo, 2); this.signOn = E(this.signOn, this.live ? this.signTo : 0, this.live ? 2.6 : .4);
+    this.free = E(this.free, this.freeTo, .5); this.textY = E(this.textY, this.live ? .95 : -3.0, .6); this.grow(real); wo = this.world;   // der Aufbau läuft nach echter Zeit, damit er mit dem Drop fertig ist
+    const lastK = Math.floor((this.z + 230) / GAP); if (this.live && this.words.length && !this.slots.has(lastK)) this.slots.set(lastK, this.thing(lastK, this.words[lastK % this.words.length]));
     for (const [k, o] of this.slots) { if (o.z < this.z - 6) this.slots.delete(k); else o.grow = t > (o.wait || 0) ? Math.min(1, o.grow + dt * .8) : 0; }
     if (this.moment && t - this.moment.t0 > this.moment.dur) { this.moment = null; this.star = null; this.nextMoment = t + 32 + Math.random() * 40; }
-    if (!this.moment && t > this.nextMoment && !this.sink && this.place.moments?.length) this.startMoment(this.place.moments[Math.floor(Math.random() * this.place.moments.length)]);
+    if (!this.moment && t > this.nextMoment && this.live && this.place.moments?.length) this.startMoment(this.place.moments[Math.floor(Math.random() * this.place.moments.length)]);
     const T = this.text; if (T.until && t > T.until) T.to = 0; T.on = E(T.on, T.to, T.to ? .45 : .8);
     const c = wo.cam, x = path(this.z) * (wo.road[1] || c.still ? 1 : .92) + c.x, dry = wo.surface === 4 || c.still, under = wo.room ? wo.floor : wo.road[1] && wo.surface === 1 ? 0 : wo.surface === 5 && !c.still ? 0 : Math.max(this.heightAt(x, this.z + 1.5), this.heightAt(x, this.z + 4), dry ? -9 : 0);
-    this.camY = this.veil > .9 ? under + c.y : E(this.camY, under + c.y, 1.2); this.camX = x; this.under = under; this.resize(); this.draw();
+    this.camY = this.camJump ? under + c.y : E(this.camY, under + c.y, 1.2); this.camJump = false; this.camX = x; this.under = under; this.resize(); this.draw();
     if (!this.fixed) { this.ms.push(dt * 1000); if (this.ms.length > 50) { const s = this.ms.sort((a, b) => a - b)[25]; this.ms = []; if (s > 25 && this.scale > .5) this.scale = Math.max(.5, this.scale * .82); } }
   }
   startMoment(name) { const b = this.build('mo' + this.t); b.at(0, 0, 0); this.z0m = this.z; const keep = this.z0; this.z0 = this.z; const m = MOMENT[name](b, this); this.moment = { ...m, b, t0: this.t, ref: this.z }; this.z0 = keep; return m; }
@@ -172,27 +216,35 @@ export class World {
     const f = norm(look.map((v, i) => v - cam[i])), r0 = norm(cross(f, [0, 1, 0])), u0 = cross(r0, f), r = r0.map((v, i) => v * Math.cos(roll) + u0[i] * Math.sin(roll)), u = cross(r, f), n = .16, fa = 1100, V = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, cam), -dot(u, cam), dot(f, cam), 1]);
     const VP = mul(new Float32Array([1 / (tan * asp), 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]), V), { ng, lp, lc } = this.collect(M, on), K = this.kit, Y = this.stones;
 
-    const D = 16, size = Math.min(1.15, 2 * D * tan * asp * .84 / (this.textW / 256)), tp = [cam[0] + f[0] * D, cam[1] + (tall ? 1.15 : .95), Z + D, size], sun = this.sunDir(wo), L = this.light, amb = .40 + .60 * L, win = apply(M, [0, 1.7, 5.2]);
+    const X = this.made, on3 = X[0] > 0, amb0 = wo.hor.map((c, i) => c * .55 + [.085, .10, .125][i]), lum = Math.max(...amb0), line = amb0.map(c => c / lum * .30), D = 16, size = Math.min(1.15, 2 * D * tan * asp * .84 / (this.textW / 256)), tp = [cam[0] + f[0] * D, cam[1] + (this.textY + (tall ? .2 * (this.textY > 0) : 0)) * (this.live ? 1 : tall ? 1.6 : 1) + (f[1] * D) * (this.live ? 0 : 1), Z + D, size], sun = this.sunDir(wo), L = this.light, amb = .40 + .60 * L, win = apply(M, [0, 1.7, 5.2]);
     const use = (name, W, H, mir, inside = 0) => { const p = this.program(name), s = p.u; gl.useProgram(p.p); const v = (k, fn, ...a) => s[k] && gl[fn](s[k], ...a);
       v('uVP', 'uniformMatrix4fv', false, VP); v('uObj', 'uniformMatrix4fv', false, inside ? M : ONE); v('uCam', 'uniform3fv', cam); v('uFwd', 'uniform3fv', f); v('uRight', 'uniform3fv', r); v('uSun', 'uniform3fv', sun); v('uRed', 'uniform3fv', RED); for (const k of COLORS) v('u' + k[0].toUpperCase() + k.slice(1), 'uniform3fv', wo[k].map(c => 'hor top amb'.includes(k) ? c * amb : k === 'sunC' ? c * L : c));
-      v('uL', 'uniform4fv', lp); v('uLC', 'uniform3fv', lc); v('uBeat', 'uniform4fv', this.beat); v('uWin', 'uniform4fv', [...win, wo.win ?? 0]); v('uFill', 'uniform3fv', wo.fill || [0, 0, 0]); v('uStar', 'uniform4fv', this.star || [0, 1, 0, 0]); v('uRoad', 'uniform2fv', wo.road); v('uSnow', 'uniform2fv', wo.snow); v('uMist', 'uniform2fv', wo.mist); v('uGrass', 'uniform2fv', wo.grass); v('uScan', 'uniform2fv', this.scan); v('uRes', 'uniform2f', W, H); v('uKind', 'uniform1i', wo.kind); v('uSurf', 'uniform1i', wo.surface);
-      for (const [k, x] of Object.entries({ uTime: t % 7200, uFront: this.front, uMir: mir, uFogK: wo.fogK, uCloud: wo.cloud, uVeil: Math.min(1, this.veil), uAurora: wo.aurora, uSign: this.sign, uSignOn: wo.room ? 0 : this.signOn, uTan: tan, uRain: wo.part ? 0 : this.rain, uStorm: this.rain, uFlash: this.flash, uFoam: wo.foam, uAsp: tall ? .5 : 1, uDry: dry || wo.kind === 27 ? 1 : 0, uSwell: this.swell, uWave: wo.wave, uIn: inside && wo.room ? 1 : 0, uFloor: wo.floor || 0, uNear: wo.room ? 5.4 : this.place === PLACES.cockpit ? 1.6 : 0 })) v(k, 'uniform1f', x);
+      v('uL', 'uniform4fv', lp); v('uLC', 'uniform3fv', lc); v('uBeat', 'uniform4fv', this.beat); v('uGen', 'uniform4fv', X); v('uLine', 'uniform3fv', line); v('uClip', 'uniform2f', (fa + n) / (fa - n), -2 * fa * n / (fa - n)); v('uWin', 'uniform4fv', [...win, wo.win ?? 0]); v('uFill', 'uniform3fv', wo.fill || [0, 0, 0]); v('uStar', 'uniform4fv', this.star || [0, 1, 0, 0]); v('uRoad', 'uniform2fv', wo.road); v('uSnow', 'uniform2fv', wo.snow); v('uMist', 'uniform2fv', wo.mist); v('uGrass', 'uniform2fv', wo.grass); v('uScan', 'uniform2fv', this.scan); v('uRes', 'uniform2f', W, H); v('uKind', 'uniform1i', wo.kind); v('uSurf', 'uniform1i', wo.surface);
+      for (const [k, x] of Object.entries({ uTime: t % 7200, uFront: this.front, uRank: wo.room ? 3 : 8.6, uMir: mir, uFogK: wo.fogK, uCloud: wo.cloud, uAurora: wo.aurora, uSign: this.sign, uSignOn: wo.room ? 0 : this.signOn, uTan: tan, uRain: wo.part ? 0 : this.rain, uStorm: this.rain, uFlash: this.flash, uFoam: wo.foam, uAsp: tall ? .5 : 1, uDry: dry || wo.kind === 27 ? 1 : 0, uSwell: this.swell, uWave: wo.wave, uIn: inside && wo.room ? 1 : 0, uFloor: wo.floor || 0, uNear: wo.room ? 5.4 : this.place === PLACES.cockpit ? 1.6 : 0 })) v(k, 'uniform1f', x);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex); v('uNoise', 'uniform1i', 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.maps[0].tex); v('uMap', 'uniform1i', 2); return v; };
     const things = (W, H, mir, set) => { for (let g = 0; g < GROUPS.length; g++) { const list = set * GROUPS.length + g; if (!K.some(k => k.from[list + 1] > k.from[list])) continue; use('kit' + g, W, H, mir, set > 1 ? 1 : 0); for (const k of K) { const a = k.from[list], c = k.from[list + 1] - a; if (!c) continue; gl.bindVertexArray(k.vao); gl.bindBuffer(gl.ARRAY_BUFFER, k.buf); for (const [l, s, o] of [[2, 3, 0], [3, 3, 12], [4, 4, 24], [5, 4, 40]]) gl.vertexAttribPointer(l, s, gl.FLOAT, false, STRIDE * 4, a * STRIDE * 4 + o); gl.drawArraysInstanced(gl.TRIANGLES, 0, k.verts, c); } } };
-    const scene = (W, H, mir) => { gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.vao0); use('sky', W, H, mir); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
+    const scene = (W, H, mir) => { gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clearColor(.0028, .0034, .0045, 1); gl.clear(gl.DEPTH_BUFFER_BIT | (on3 ? 0 : gl.COLOR_BUFFER_BIT)); if (!on3) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); return; } gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.vao0); use('sky', W, H, mir); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
       use('land', W, H, mir); gl.bindVertexArray(this.landVAO); gl.drawElements(gl.TRIANGLES, this.landN, gl.UNSIGNED_INT, 0); if (Y.n) { use('rock', W, H, mir); gl.bindVertexArray(Y.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, Y.verts, Y.n); } things(W, H, mir, 0); if (this.ride && (mir > 0 || !on)) things(W, H, mir, 2); };
     const soft = (W, H, mir) => { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); things(W, H, mir, 1); if (ng) { gl.blendFunc(gl.ONE, gl.ONE); use('glow', W, H, mir); gl.bindVertexArray(this.glowVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ng); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } };
-    const write = (W, H, mir) => { if (this.text.on < .01) return; const v = use('text', W, H, mir); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.textTex); v('uTex', 'uniform1i', 1); v('uT', 'uniform4fv', tp); v('uOn', 'uniform1f', this.text.on); gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); };
-    const mirror = [0, 1, 2, 6].includes(wo.surface); if (mirror) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.ref.fb); scene(this.ref.w, this.ref.h, -1); soft(this.ref.w, this.ref.h, -1); if (!wo.room) write(this.ref.w, this.ref.h, -1); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.ms || this.main.fb); scene(w, h, 1);
-    if (wo.grass[0]) { use('grass', w, h, 1); gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 5, Math.round((wo.kind === 9 ? 34000 : 22000) * Math.min(1, this.scale + .25))); }
-    if (!dry) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(wo.surface !== 5); const v = use('water', w, h, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mirror ? this.ref.tex : this.noiseTex); v('uRef', 'uniform1i', 1); if (wo.wave) { gl.bindVertexArray(this.landVAO); gl.drawElements(gl.TRIANGLES, this.landN, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND); }
-    soft(w, h, 1); if (PARTS[wo.part] && this.rain > .02) { const v = use('part', w, h, 1); v('uPart', 'uniform1i', wo.part); v('uWind', 'uniform1f', .06 + this.hard * .16 + Math.sin(t * .13) * .04); gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.floor((.1 + this.rain * .9) * PARTS[wo.part])); }
-    if (this.ride) things(w, h, 1, 3); write(w, h, 1); gl.depthMask(true); gl.disable(gl.BLEND);
+    const write = (W, H, mir) => { if (this.text.on < .01) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const v = use('text', W, H, mir); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.textTex); v('uTex', 'uniform1i', 1); v('uT', 'uniform4fv', tp); v('uOn', 'uniform1f', this.text.on); gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); };
+    const mirror = [0, 1, 2, 6].includes(wo.surface); if (mirror && X[2] > 0) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.ref.fb); scene(this.ref.w, this.ref.h, -1); soft(this.ref.w, this.ref.h, -1); if (!wo.room) write(this.ref.w, this.ref.h, -1); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.ms || this.main.fb); scene(w, h, 1); if (!this.live) this.drawAtoms(use, w, h, cam, f, tan, tall);
+    if (wo.grass[0] && X[1] > 0) { use('grass', w, h, 1); gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 5, Math.round((wo.kind === 9 ? 34000 : 22000) * Math.min(1, this.scale + .25))); }
+    if (!dry && X[2] > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(wo.surface !== 5); const v = use('water', w, h, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mirror ? this.ref.tex : this.noiseTex); v('uRef', 'uniform1i', 1); if (wo.wave) { gl.bindVertexArray(this.landVAO); gl.drawElements(gl.TRIANGLES, this.landN, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND); }
+    if (X[1] > 0) soft(w, h, 1); if (X[3] > .5 && PARTS[wo.part] && this.rain > .02) { const v = use('part', w, h, 1); v('uPart', 'uniform1i', wo.part); v('uWind', 'uniform1f', .06 + this.hard * .16 + Math.sin(t * .13) * .04); gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.floor((.1 + this.rain * .9) * PARTS[wo.part])); }
+    if (this.ride && X[1] > 0) things(w, h, 1, 3); write(w, h, 1); gl.depthMask(true); gl.disable(gl.BLEND);
     if (this.main.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.main.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.main.fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.vao0); gl.activeTexture(gl.TEXTURE0); const B = this.mips; let src = this.main;
     { const { p, u: q } = this.program('down'); gl.useProgram(p); gl.uniform1i(q.uA, 0); B.forEach((m, i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, m.fb); gl.viewport(0, 0, m.w, m.h); gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.uniform2f(q.uPx, 1 / src.w, 1 / src.h); gl.uniform1f(q.uFirst, i ? 0 : 1); gl.drawArrays(gl.TRIANGLES, 0, 3); src = m; }); }
     { const { p, u: q } = this.program('up'); gl.useProgram(p); gl.uniform1i(q.uA, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = B.length - 1; i > 0; i--) { const d = B[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); gl.bindTexture(gl.TEXTURE_2D, B[i].tex); gl.uniform2f(q.uPx, 1 / B[i].w, 1 / B[i].h); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND); }
     { const { p, u: q } = this.program('post'); gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.uniform1i(q.uA, 0); gl.uniform1i(q.uB, 1); gl.uniform1f(q.uTime, t % 60); gl.uniform1f(q.uGain, this.gain); gl.bindTexture(gl.TEXTURE_2D, this.main.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B[0].tex); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  }
+  drawAtoms(use, w, h, cam, f, tan, tall) {
+    const gl = this.gl, g = this.gen, t = this.t, F = 5.2 * (tall ? 1.35 : 1), O = [cam[0] + f[0] * F, cam[1] + f[1] * F + .42, cam[2] + f[2] * F], U = this.atomU || [0, 0, 1, 0], a = this.calm ? .4 : t * .16, c = Math.cos(a), s = Math.sin(a), e = .38 + Math.sin(t * .11) * .12, ce = Math.cos(e), se = Math.sin(e);
+    if (g?.aim) { g.aim = false; this.look0 = [f[0] / Math.max(.2, f[2]), 0, 1]; this.fillAtoms(2, this.targets(this.z, this.camX)); this.sendAtoms(); }
+    const A = g ? U : [0, .5, .62, 0], ms = this.main.ms; if (ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    for (const name of ['atom', 'bond']) { if (name === 'bond' && (!g || !this.bondN)) continue; const v = use(name, w, h, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.atomTex); v('uAt', 'uniform1i', 1); v('uA', 'uniform4fv', A); v('uO', 'uniform3fv', O); v('uBase', 'uniform3fv', cam); v('uSpin', 'uniformMatrix3fv', false, [c, s * se, -s * ce, 0, ce, se, s, -c * se, c * ce]); v('uFree', 'uniform1f', this.free); v('uLate', 'uniform1f', g?.late ? 1 : 0); v('uCalm', 'uniform1f', this.calm ? 1 : 0); v('uDot', 'uniform1f', tan * 2 / h * Math.max(1.5, h / 420)); v('uBack', 'uniform1f', 1.3); v('uFew', 'uniform1f', Math.min(.55, 3600 / (this.bondN || 1))); v('uPale', 'uniform1f', g ? step(.30, .06, A[2]) : 0);
+      if (name === 'atom') { gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, g ? this.stuff.n : Math.min(N, Math.ceil(this.free) + 1)); } else { gl.bindVertexArray(this.bondVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.bondN); } }
+    if (ms) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   }
 }
