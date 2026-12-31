@@ -10,8 +10,8 @@ const hz = m => 440 * 2 ** ((m - 69) / 12), quiet = { regen: 0, wind: 0, meer: 0
 const ROOM = { snare: .16, clap: .20, rim: .24, hat: .02, open: .04, ride: .06, crash: .28, shaker: .06, tom: .16, perc: .14, lead: .34, arp: .34, chords: .30, pad: .5, shot: .45 }, ECHO = { rim: .08, lead: .22, arp: .24, chords: .20 }, DULL = { kick: 900, snare: 2000, clap: 1900, hat: 5200, open: 5200, ride: 4200, crash: 4200, shaker: 5200, bass: 260, pad: 900, lead: 1500 };
 const loudest = b => { const a = b.getChannelData(0), w = b.sampleRate * .05 | 0; let best = 0, at = 0; for (let i = 0; i + w < a.length; i += w) { let e = 0; for (let k = 0; k < w; k += 4) e += a[i + k] ** 2; if (e > best) { best = e; at = i; } } return at / b.sampleRate; };
 // Lautheit je Trommel: aufgenommen und aus dem Labor
-const REAL = { kick: 1.5, snare: 1.4, clap: 1.05, rim: .9, hat: .85, open: .8, tom: 1.25, perc: .8, shaker: .6, crash: .8, ride: .7 };
-const MADE = { kick: 2.1, snare: 1.25, clap: 1.05, rim: .8, hat: .62, open: .5, tom: 1.6, perc: 1.0, shaker: .5, crash: .55, ride: .5 };
+const REAL = { kick: 1.05, snare: 1.4, clap: 1.05, rim: .9, hat: .85, open: .8, tom: 1.25, perc: .8, shaker: .6, crash: .8, ride: .7 };
+const MADE = { kick: 1.25, snare: 1.25, clap: 1.05, rim: .8, hat: .62, open: .5, tom: 1.6, perc: 1.0, shaker: .5, crash: .55, ride: .5 };
 const curve = k => { const c = new Float32Array(1025), n = Math.tanh(k); for (let i = 0; i < 1025; i++) c[i] = Math.tanh(k * (i / 512 - 1)) / n; return c; };
 
 export class Sound {
@@ -23,14 +23,16 @@ export class Sound {
     lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .11;
     const soft = ctx.createWaveShaper(); soft.curve = curve(1.15);
     lim.connect(soft); soft.connect(this.out);
-    this.talk = G(1, lim);                                     // wird leiser, solange jemand spricht
+    // Tiefbass frisst Lautstärke und kommt auf kleinen Lautsprechern gar nicht an: etwas weniger davon, dafür alles andere lauter
+    const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 95; low.gain.value = -4; low.connect(lim); const pre = G(1.5, low);
+    this.talk = G(1, pre);                                     // wird leiser, solange jemand spricht
     this.drums = G(.9, this.talk);
     this.duckBass = G(1, this.talk); this.duckMusic = G(1, this.talk);
     // Verzerrung gibt dem 808 Obertöne, damit man ihn auch auf kleinen Lautsprechern hört
     const bhp = ctx.createBiquadFilter(); bhp.type = 'highpass'; bhp.frequency.value = 34; bhp.connect(this.duckBass);
     this.bassOut = G(.3, bhp);
     const bsh = ctx.createWaveShaper(); bsh.curve = curve(2.6).map(v => v + .22 * v * v); bsh.oversample = '2x'; bsh.connect(this.bassOut);
-    this.bassIn = G(1, bsh); this.bassRaw = G(.7, bhp);         // aufgenommene Bässe brauchen keine Verzerrung
+    this.bassIn = G(1, bsh); this.bassRaw = G(.5, bhp);         // aufgenommene Bässe brauchen keine Verzerrung
     this.musicLP = ctx.createBiquadFilter(); this.musicLP.type = 'lowpass'; this.musicLP.frequency.value = 4000; this.musicLP.connect(this.duckMusic);
     this.music = G(.8, this.musicLP);
     this.weather = G(0, this.talk);
@@ -72,7 +74,7 @@ export class Sound {
   // ---- Jede Spur: Klang → Zerre → Filter → Lautstärke → Summe, dazu Hall und Echo ----
   track(l, st) {
     const { ctx, G } = this, F = (type, f, Q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = Q; return n; }, sh = ctx.createWaveShaper(), lp = F('lowpass', 20000, .5), hs = F('highshelf', 3200), out = G(0), real = !['lab', '808', 'acid'].includes(l.inst);
-    const L = { l, on: false, ready: true, limit: ctx.currentTime + 6, in: G(1, sh), sh, lp, hs, out, room: G(0, this.verb), echo: G(0, this.delay) }; sh.connect(lp); lp.connect(hs); hs.connect(out); out.connect(L.room); out.connect(L.echo);
+    const L = { l, on: false, ready: true, limit: ctx.currentTime + 6, in: G(1, sh), sh, lp, hs, out, room: G(0, this.verb), echo: G(0, this.delay) }; sh.connect(lp); lp.connect(hs); hs.connect(out); if (l.role === 'kick' || l.role === 'bass') this.body(L.in, lp, l.role === 'kick' ? .75 : real ? .3 : .75); out.connect(L.room); out.connect(L.echo);
     out.connect(DRUMS.includes(l.role) || l.role === 'shot' ? this.drums : l.role === 'bass' && l.inst !== 'acid' ? real ? this.bassRaw : this.bassIn : l.role === 'riff' ? this.duckMusic : this.music); if (real) this.fetch(L); this.tune(L, l, st); return L;
   }
   fetch(L) { const l = L.l, own = ['amb', 'riff'].includes(l.role) || ['herz', 'uhr', 'voegel', 'donner', 'wusch'].includes(l.inst) ? [] : [l.inst], ids = l.role === 'riff' ? ['hofner', 'hofnerkurz', 'gretsch', 'gretschkurz'] : own; L.need = l.inst; if (!ids.length) { L.ready = true; return; } L.ready = false; Promise.all(ids.map(id => this.lib.need(id))).catch(() => {}).finally(() => { L.ready = true; }); if (DRUMS.includes(l.role)) for (const id of lenders(l.inst, styleOf(l, this.st)).slice(0, 2)) if (id !== 'metall') this.lib.need(id).catch(() => {}); }
@@ -118,8 +120,13 @@ export class Sound {
     if (curveDown) g.gain.exponentialRampToValueAtTime(.0008, t + dur); else { g.gain.setValueAtTime(peak, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur); }
     o.connect(g); if (to) g.connect(to); o.start(t); o.stop(t + dur + .02); return { o, g };
   }
+  // Obertöne für Kick und Bass: So hört man sie auch aus einem Handy, das unter 200 Hertz stumm ist
+  body(from, to, amount) {
+    const s = this.ctx.createWaveShaper(), h = this.ctx.createBiquadFilter(), l = this.ctx.createBiquadFilter(); s.curve = curve(6).map((v, i) => v + .35 * Math.abs(i / 512 - 1)); s.oversample = '2x'; h.type = 'highpass'; h.frequency.value = 190; l.type = 'lowpass'; l.frequency.value = 1500;
+    from.connect(s); s.connect(h); h.connect(l); l.connect(this.G(amount, to));
+  }
   kick(L, t, v) {
-    const S = styleOf(L.l, this.st), rock = S === 'rock', four = S === 'house' || S === 'techno', hard = this.st.hard; this.drum('kick', t, v, L);
+    const S = styleOf(L.l, this.st), rock = S === 'rock', four = S === 'house' || S === 'techno', hard = this.st.hard; this.drum('kick', t, v * (four ? .62 : .85), L);
     const c = this.tone('triangle', 1100 + hard * 1400, t, .018, (.10 + hard * .3) * v, { a: .0005, to: L.in }); c.o.frequency.exponentialRampToValueAtTime(160, t + .016); const rel = four ? .2 : .11;   // Bass und Melodie machen der Kick kurz Platz
     for (const [d, x] of [[this.duckBass, rock ? .7 : four ? .18 : .6], [this.duckMusic, rock ? .82 : four ? .3 : .55]]) { d.gain.cancelScheduledValues(t); d.gain.setValueAtTime(x, t); d.gain.linearRampToValueAtTime(1, t + rel); } this.hit(t, 'kick', v);
   }
@@ -154,7 +161,7 @@ export class Sound {
     switch (l.role) {
       case 'kick': return this.kick(L, t, v);
       case 'snare': for (let k = 0; k < (e.sub || 1); k++) this.drum('snare', t + k * d / e.sub, (.66 + hard * .2) * v * (e.sub > 1 ? .6 + .3 * k / e.sub : 1), L, { pan: side }); return;
-      case 'clap': if (id !== 'klatschen' || !this.extra(id, 'clap', t, .62 * v, l.snd % 40, { to, rate: L.rate })) this.drum('clap', t, .60 * v, L, { pan: side }); return;
+      case 'clap': if (id !== 'klatschen' || !this.extra(id, 'clap', t, 1.1 * v, l.snd % 40, { to, rate: L.rate })) this.drum('clap', t, .60 * v, L, { pan: side }); return;
       case 'hat': { const n = e.sub || 1; for (let k = 0; k < n; k++) this.drum('hat', t + k * d * (S === 'drill' ? 3 : 2) / n, (four ? .60 : .62) * v * (n > 1 ? .55 + .45 * k / n : 1), L, { rate: L.rate * (1 + (n > 1 ? k * .012 : 0)), pan: .18 + side * .8, k: n > 1 ? 0 : null }); return; }
       case 'open': return this.drum('open', t, .58 * v, L, { pan: -.12 }); case 'ride': return this.drum('ride', t, .5 * v, L, { pan: .25 }); case 'crash': return this.drum('crash', t, .62 * v, L, { pan: -.2 });
       case 'rim': return this.drum('rim', t, .52 * v, L, { pan: -.25, k: 0 }); case 'tom': if (id === 'taiko') { if (this.note(id, t, 43 - (e.k % 3) * 4, 1.6, 1.1 * v, { to })) return; } return this.drum('tom', t, .6 * v, L, { k: e.k, pan: .4 - e.k * .25, rate: L.rate * (id === 'lab' ? 1.12 - e.k * .09 : 1) });
@@ -179,7 +186,7 @@ export class Sound {
     const now = this.ctx.currentTime, was = this.st, ease = (a, v, s = .15) => a.setTargetAtTime(v, now, s), song = `${st.seed}|${st.style}`, moved = this.song !== song, empty = !this.tracks.size; this.st = st; this.song = song;
     const keep = new Set(st.layers.map(l => l.id)); for (const [id, L] of this.tracks) if (!keep.has(id)) this.off(id, L); for (const l of st.layers) { const L = this.tracks.get(l.id); if (!L) this.tracks.set(l.id, this.track(l, st)); else if (L.l !== l || moved) this.tune(L, l, st); }
     ease(this.out.gain, st.vol); const wo = WORLDS[st.world] || WORLDS.regen, four = st.style === 'house' || st.style === 'techno'; this.ambient(st.layers.filter(l => l.role === 'amb' && !l.mute), st.playing);
-    ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5); ease(this.bassIn.gain, .97 + st.hard * .8); ease(this.bassOut.gain, four ? .48 : .22); ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6)); ease(this.delay.delayTime, 60 / st.bpm * .75, .05);
+    ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5); ease(this.bassIn.gain, .97 + st.hard * .8); ease(this.bassOut.gain, four ? .44 : .20); ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6)); ease(this.delay.delayTime, 60 / st.bpm * .75, .05);
     if (empty && this.tracks.size && !(was?.playing && this.timer)) { this.i = 0; this.gap = -9; this.wait = true; }
     if (st.playing && !this.timer) { this.next = Math.max(this.next, now + .06); this.timer = setInterval(() => this.tick(), 25); this.tick(); }
     if ((!st.playing || !this.tracks.size) && this.timer) { clearInterval(this.timer); this.timer = null; for (const L of this.tracks.values()) L.last?.g.gain.setTargetAtTime(0, now, .04); }

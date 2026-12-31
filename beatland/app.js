@@ -73,7 +73,7 @@ $('away').onclick = () => { const l = now(); if (!l) return; shut(); change(with
 function apply(r) {
   const had = new Set(st.world === r.next.world ? st.layers.map(l => l.part) : []); st = r.next; r.fresh = r.added.length ? [...new Set(st.layers.filter(l => !had.has(l.part)).map(l => partName(st.world, l.part)))] : []; if (open && !now()) shut(); audio().set(st); if (r.drop) { const s = sound.drop(); world?.brace(s); }
   if (world) { world.set(st); if (!r.added.length) world.say(r.sign, 2.6); }
-  hint(r.hint || (r.drop ? 'Kurz Luft holen, dann kommt alles auf einmal zurück.' : news(r))); show();
+  hint(r.hint || (r.drop ? BREATH : news(r))); show();
 }
 const list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l.at(-1);
 const news = r => `${r.fresh.length ? `Neu in der Welt: ${list(r.fresh)}. ` : ''}${suggest(st)}`;
@@ -154,6 +154,7 @@ $('knob').addEventListener('pointermove', e => { if (!drag) return; const d = (e
 $('knob').addEventListener('pointerup', () => { const click = drag && !drag.moved; drag = null; if (click) drop(); });
 $('knob').addEventListener('pointercancel', () => { drag = null; });
 $('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop(); } });
+const BREATH = 'Kurz Luft holen, dann kommt alles auf einmal zurück.';
 function drop() { if (st.layers.length) send('Drop'); else hint('Erst ein paar Sounds, dann gibt es einen Drop. Fang an mit „tiefe Kick“.'); }
 $('next').addEventListener('click', () => send('Anderer Ort'));
 $('play').addEventListener('click', () => send(st.playing ? 'Pause' : 'Weiter'));
@@ -197,7 +198,7 @@ let last = performance.now();
 function loop(t0) {
   requestAnimationFrame(loop);
   const dt = (t0 - last) / 1000; last = t0;
-  if (sound) { let s = -1; const c = sound.ctx; for (const e of sound.poll(c.currentTime - (c.outputLatency || 0))) { if (e.k === 'lay') { const l = st.layers.find(x => x.id === e.id); if (l) world?.pulse(l.part, e.v); } else if (e.k === 'step') s = e.v; else world?.hit(e.k, e.v); } if (s >= 0 && st.playing) paint(s); }
+  if (sound) { let s = -1; const c = sound.ctx; for (const e of sound.poll(c.currentTime - (c.outputLatency || 0))) { if (e.k === 'lay') { const l = st.layers.find(x => x.id === e.id); if (l) world?.pulse(l.part, e.v); } else if (e.k === 'step') s = e.v; else { world?.hit(e.k, e.v); if (e.k === 'impact' && $('hint').textContent === BREATH) hint(suggest(st) || 'Alles wieder da.'); } } if (s >= 0 && st.playing) paint(s); }
   // Ein Fehler im Bild darf nie alles anhalten
   try { world?.frame(dt); loop.bad = 0; } catch (e) { if (!loop.bad) console.error(e); loop.bad = (loop.bad || 0) + 1; if (loop.bad > 60) { world = null; hint('Das Bild macht hier nicht mit. Der Loop läuft trotzdem.'); } }
 }
