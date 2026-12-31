@@ -1,6 +1,6 @@
 // Macht aus einem gesprochenen Satz Änderungen am Beat. Läuft ohne Internet.
 import { GENRES, hash, clamp } from './genres.js';
-import { WORLDS, WORLD_IDS } from './worlds.js';
+import { WORLDS, WORLD_IDS, KINDS } from './worlds.js';
 
 export const START = { genre: null, world: 'regen', journey: true, seen: ['regen'], bpm: 140, hard: .45, dark: .5, rain: .55, bass: .6, hats: .5, vol: .9,
   mute: {}, seed: 1, melody: 1, playing: false };
@@ -30,11 +30,11 @@ const FILLER = new Set(('mach mache machen mir mal bitte ein eine einen einem ei
 
 export const tokens = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
 
-// Nächste Welt: erst alle anderen zeigen, dann von vorn. Lieblingswelten des Genres kommen zuerst.
-export function nextWorld(st) {
-  const seen = st.seen || [], fav = GENRES[st.genre]?.worlds || [];
-  const left = l => l.filter(w => w !== st.world && !seen.includes(w));
-  const pool = left(fav).length ? left(fav) : left(WORLD_IDS).length ? left(WORLD_IDS) : WORLD_IDS.filter(w => w !== st.world);
+// Nächster Ort: erst alle anderen zeigen, dann von vorn. Lieblingsorte des Genres kommen zuerst, und nie zwei gleiche Gruppen hintereinander, solange es geht.
+export function nextWorld(st, from = WORLD_IDS) {
+  const seen = st.seen || [], fav = (GENRES[st.genre]?.worlds || []).filter(w => from.includes(w));
+  const left = l => l.filter(w => w !== st.world && !seen.includes(w)), other = l => l.filter(w => WORLDS[w].group !== WORLDS[st.world].group);
+  const pool = [other(left(fav)), other(left(from)), left(from), from.filter(w => w !== st.world), from].find(l => l.length);
   return pool[hash(`${st.seed}:${st.world}:${seen.length}`) % pool.length];
 }
 export function goTo(st, world) {
@@ -70,10 +70,15 @@ export function understand(text, state) {
   }
 
   // Welten: "in die Wüste", "andere Welt", "bleib hier"
-  eat(/\b(andere|neue|nächste|weitere)\s+(welt|landschaft|ort|umgebung)\b|\b(anderen|neuen|nächsten)\s+ort\b|\bwoanders(\s*hin)?\b|\breise?\s+weiter\b/, () => { goal = 'next'; }) ||
+  eat(/\b(andere|neue|nächste|weitere)\s+(welt|landschaft|umgebung)\b|\b(anderer|neuer|nächster)\s+ort\b|\b(anderen|neuen|nächsten)\s+ort\b|\bwoanders(\s*hin)?\b|\breise?\s+weiter\b/, () => { goal = 'next'; }) ||
   eat(/\b(bleib\w*|warte)\s+(hier|da|in dieser welt)\b|\bhierbleiben\b/, () => { next.journey = false; says.push('BLEIBT HIER'); }) ||
   eat(/\b(reisen?|weiterreisen|weiterziehen)\b/, () => { next.journey = true; goal = 'next'; });
-  for (const id of WORLD_IDS) if (goal === null && eat(WORLDS[id].words, () => { goal = id; places++; })) break;
+  // Bei mehreren Treffern gewinnt der genauere: „neben dem Auto“ vor „Auto“. Allgemeine Wörter wie „Stadt“ zeigen jedes Mal eine andere.
+  if (goal === null) {
+    const [id] = WORLD_IDS.map(w => [w, (t.match(WORLDS[w].words)?.[0] || '').trim().length]).filter(m => m[1]).sort((a, b) => b[1] - a[1])[0] || [];
+    if (id) eat(WORLDS[id].words, () => { goal = id; places++; });
+    else for (const [re, ids] of KINDS) if (eat(new RegExp('(?:\\s(?:andere|neue|nächste|weitere)[nrs]?)?' + re.source), () => { goal = nextWorld(next, ids); places++; })) break;
+  }
 
   // "nur Drums", "ohne Hats", "Melodie weg", "Bass wieder rein"
   eat(/\b(alles)\s+(wieder\s+)?(rein|an|zurück)\b/, () => { next.mute = {}; says.push('ALLES REIN'); });

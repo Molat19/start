@@ -1,27 +1,27 @@
 // Ein Genre bestimmt den Sound, das Zeichen am Himmel (sign) und passende Welten.
 export const GENRES = {
   trap: {
-    name: 'Trap', bpm: 140, swing: 0, worlds: ['regen', 'canyon', 'strand', 'nebelmeer'],
+    name: 'Trap', bpm: 140, swing: 0, worlds: ['regen', 'newyork', 'autobahn', 'canyon', 'studiostadt', 'hongkong', 'nebelmeer'],
     scales: ['moll', 'harm'], prog: [[0, 0, 5, 4], [0, 5, 3, 4], [0, 0, 5, 6]],
     look: { rain: .55, sign: 0 },
   },
   darktrap: {
-    name: 'Dark Trap', bpm: 130, swing: 0, worlds: ['wald', 'vulkan', 'polarnacht', 'regen'],
+    name: 'Dark Trap', bpm: 130, swing: 0, worlds: ['wald', 'stadt', 'vulkan', 'studiokeller', 'leuchtturm', 'cockpit', 'torii'],
     scales: ['phryg'], prog: [[0, 0, 1, 0], [0, 0, 5, 1], [0, 0, 0, 1]],
     look: { rain: .95, sign: 1 },
   },
   drill: {
-    name: 'Drill', bpm: 142, swing: 0, worlds: ['stadt', 'eis', 'strand', 'mond'],
+    name: 'Drill', bpm: 142, swing: 0, worlds: ['london', 'strand', 'tankstelle', 'hamburg', 'eis', 'spaeti', 'schiff'],
     scales: ['harm', 'phryg'], prog: [[0, 0, 5, 4], [0, 0, 1, 0], [0, 5, 0, 4]],
     look: { rain: .8, sign: 2 },
   },
   house: {
-    name: 'House', bpm: 124, swing: .16, worlds: ['grasland', 'salzsee', 'wueste', 'tiefsee'],
+    name: 'House', bpm: 124, swing: .16, worlds: ['lagune', 'kuestenstrasse', 'santorini', 'paris', 'grasland', 'plattenladen', 'salzsee'],
     scales: ['moll', 'dor'], prog: [[0, 3, 6, 2], [0, 5, 2, 6], [0, 0, 3, 4]],
     look: { rain: .25, sign: 3 },
   },
   techno: {
-    name: 'Techno', bpm: 134, swing: 0, worlds: ['mond', 'vulkan', 'polarnacht', 'stadt'],
+    name: 'Techno', bpm: 134, swing: 0, worlds: ['berlin', 'mond', 'tokio', 'polarnacht', 'autobahn', 'tiefsee', 'dubai'],
     scales: ['phryg', 'moll'], prog: [[0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 5, 5]],
     look: { rain: .45, sign: 4 },
   },

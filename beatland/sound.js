@@ -129,6 +129,8 @@ export class Sound {
     this.wind = air(this.buf.noise, 'bandpass', 460, 1.1, .8); this.rumble = air(this.buf.noise, 'lowpass', 95, .7, .5);
     const lfo = ctx.createOscillator(), lg = G(170, this.wind.q.frequency); lfo.frequency.value = .11; lfo.connect(lg); lfo.start();
     this.night = air(this.make(3, t => { const a = t % .75 < .16 ? Math.max(0, Math.sin(t * 6.283 * 32)) : 0, b = (t + .4) % 1.5 < .2 ? Math.max(0, Math.sin(t * 6.283 * 27)) : 0; return Math.sin(t * 6.283 * 4300) * a * .5 + Math.sin(t * 6.283 * 3720) * b * .35; }), 'highpass', 1800, .5, 1);
+    // Brandung: tiefes Rauschen, das alle paar Sekunden an- und abschwillt
+    this.sea = air(this.buf.noise, 'lowpass', 520, .4, .7); this.swell = G(0, this.sea.g.gain); for (const [f, v] of [[.083, .6], [.057, .4]]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(G(v, this.swell)); o.start(); }
     this.G = G;
   }
   make(sec, fn, ch = 1) {
@@ -218,7 +220,7 @@ export class Sound {
     this.st = st;
     ease(this.out.gain, st.vol); 
     const wo = WORLDS[st.world] || WORLDS.regen, A = wo.air, w = .35 + st.rain * .65;
-    ease(this.weather.gain, st.rain * .16 * A.rain, .5); ease(this.rainF.frequency, A.freq, .5); ease(this.wind.g.gain, .34 * A.wind * w, .8); ease(this.wind.q.frequency, A.freq, .8); ease(this.rumble.g.gain, .20 * A.rumble, .8); ease(this.night.g.gain, .07 * A.night, .8);
+    ease(this.weather.gain, st.rain * .16 * A.rain, .5); ease(this.rainF.frequency, A.freq, .5); ease(this.wind.g.gain, .34 * A.wind * w, .8); ease(this.wind.q.frequency, A.freq, .8); ease(this.rumble.g.gain, .20 * A.rumble, .8); ease(this.night.g.gain, .07 * A.night, .8); ease(this.sea.g.gain, .085 * A.sea, .8); ease(this.swell.gain, .062 * A.sea, .8);
     ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5);
     ease(this.bassIn.gain, .55 + st.bass * .7 + st.hard * .8); ease(this.bassOut.gain, (st.genre === 'house' || st.genre === 'techno' ? .24 : .10) + st.bass * (st.genre === 'house' || st.genre === 'techno' ? .4 : .2));
     ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6));

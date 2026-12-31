@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { understand, fromAI, nextWorld, goTo, START } from './words.js';
-import { WORLDS, WORLD_IDS } from './worlds.js';
+import { WORLDS, WORLD_IDS, GROUPS } from './worlds.js';
+import { PLACES } from './places.js';
 import { compose } from './sound.js';
 import { GENRES } from './genres.js';
 
@@ -49,16 +50,30 @@ test('Pause und weiter', () => {
 });
 test('Freier Satz baut immer etwas, und immer dasselbe', () => {
   const a = u('nachts um drei auf der Autobahn', START), b = u('nachts um drei auf der Autobahn', START);
-  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.ok(a.vague); assert.equal(a.next.world, 'stadt');
+  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.ok(a.vague); assert.equal(a.next.world, 'autobahn');
 });
 test('Welten per Stimme, der Beat läuft weiter', () => {
-  for (const [t, w] of [['ab in die Wüste', 'wueste'], ['Unterwasser', 'tiefsee'], ['auf den Mond', 'mond'], ['ich will in die Stadt', 'stadt'], ['Eis', 'eis'], ['Dschungel', 'wald'], ['Lava', 'vulkan']]) {
+  for (const [t, w] of [['ab in die Wüste', 'wueste'], ['Unterwasser', 'tiefsee'], ['auf den Mond', 'mond'], ['Eis', 'eis'], ['Dschungel', 'riesenwald'], ['Lava', 'vulkan'], ['nach Ägypten', 'kairo'], ['auf die Überholspur', 'autobahn'],
+    ['auf dem Schiff', 'schiff'], ['im Auto', 'cockpit'], ['auf dem Auto', 'aussicht'], ['neben einem Auto', 'aussicht'], ['auf der Straße', 'landstrasse'], ['Autobahn', 'autobahn'], ['in einem Laden', 'plattenladen'], ['am Fluss', 'herbstfluss'], ['am Meer', 'ozean'], ['Studio über der Stadt', 'studiostadt'], ['Tokio', 'tokio']]) {
     const r = u(t); assert.equal(r.next.world, w, t); assert.ok(r.travel, t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t);
   }
   const d = u('Drill unter Wasser', START); assert.equal(d.next.genre, 'drill'); assert.equal(d.next.world, 'tiefsee'); assert.ok(d.fresh);
   for (const t of ['andere Welt', 'nächste Welt', 'woanders hin']) { const r = u(t); assert.notEqual(r.next.world, 'regen', t); assert.ok(r.travel && !r.fresh, t); }
   assert.equal(u('bleib hier').next.journey, false); assert.equal(u('bleib hier').travel, false);
   assert.equal(u('mehr Regen', { ...on, world: 'eis' }).sign, 'MEHR SCHNEE');
+});
+test('Allgemeine Wörter führen jedes Mal woanders hin', () => {
+  for (const [t, g] of [['ich will in die Stadt', 'stadt'], ['andere Stadt', 'stadt'], ['auf einen Berg', 'berge'], ['in den Wald', 'wald'], ['anderes Studio', 'innen']]) {
+    let st = on; const got = new Set(); for (let i = 0; i < 3; i++) { const r = u(t, st); assert.equal(WORLDS[r.next.world].group, g, t); assert.equal(r.fresh, false, t); got.add(r.next.world); st = r.next; } assert.equal(got.size, 3, t);
+  }
+});
+test('Jeder Ort ist vollständig und über seinen Namen erreichbar', () => {
+  assert.deepEqual(Object.keys(PLACES).sort(), [...WORLD_IDS].sort());
+  for (const id of WORLD_IDS) { const w = WORLDS[id]; assert.ok(GROUPS[w.group], id); assert.equal(u(w.name, { ...on, world: id === 'mond' ? 'regen' : 'mond' }).next.world, id, w.name); }
+  for (const g in GENRES) for (const id of GENRES[g].worlds) assert.ok(WORLDS[id], id);
+});
+test('Die Reise wechselt die Art der Orte', () => {
+  let st = { ...START, genre: 'trap', seed: 3 }; for (let i = 0; i < 30; i++) { const n = nextWorld(st); assert.notEqual(WORLDS[n].group, WORLDS[st.world].group); st = goTo(st, n); }
 });
 test('Jeder neue Beat zeigt eine andere Welt', () => {
   let st = on; for (const t of ['Drill', 'House', 'Trap', 'Techno', 'Dark Trap', 'Trap', 'was Neues']) { const r = u(t, st); assert.notEqual(r.next.world, st.world, t); st = r.next; }

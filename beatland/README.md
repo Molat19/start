@@ -3,9 +3,11 @@
 Erster Software-Prototyp für ein Gadget, dem man sagt, welchen Beat man hören will.
 Jedes Wort baut ein Stück Landschaft, der Beat lässt sie pulsieren.
 
-Es gibt acht Welten: Regenland, Neonstadt, Tiefsee, Wüste, Eiswelt, Nachtwald, Mond und Vulkan. Jede hat eigenen Boden,
-Himmel, eigenes Wetter und einen eigenen Raumklang. Alle 32 Takte zieht der Beat beim Drop in die nächste Welt und bekommt
-eine neue Melodie. Erst wenn alle acht dran waren, wiederholt sich eine.
+Es gibt 52 Orte in sieben Gruppen: Berge, Flüsse und Meer, Wälder, Weite, Unterwegs (Straße, Autobahn, im Auto), Drinnen
+(vier Studios, Plattenladen, Späti) und Städte von Tokio bis Santorini. Jeder hat eigenes Gelände, Licht, Wetter und einen
+eigenen Raumklang. Es soll ruhig bleiben: ein besonderes Ding je Ort und alle halbe Minute eine kleine Begebenheit, zum
+Beispiel Vögel, ein Heißluftballon oder eine Sternschnuppe. Alle 64 Takte zieht der Beat beim Drop weiter und bekommt eine
+neue Melodie. Erst wenn alle Orte dran waren, wiederholt sich einer.
 
 ## Starten
 
@@ -21,7 +23,7 @@ Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Goog
 - Tempo: „145“, „schneller“, „ein bisschen langsamer“
 - Klang: „mehr Bass“, „härter“, „dunkler“, „mehr Hi-Hats“, „neue Melodie“
 - Spuren: „ohne Drums“, „nur Melodie“, „Bass wieder rein“
-- Welten: „ab in die Wüste“, „Drill unter Wasser“, „andere Welt“, „bleib hier“, „reise weiter“
+- Orte: „Tokio“, „Drill auf dem Schiff“, „anderes Studio“, „in die Berge“, „andere Welt“, „bleib hier“. Der Knopf „Orte“ zeigt alle.
 - Wetter: „mehr Regen“, „Gewitter“, „kein Regen“
 - Ablauf: „Drop“, „Stopp“, „weiter“, „was Neues“
 - Jeder andere Satz ergibt einen eigenen Beat. Derselbe Satz ergibt immer denselben Beat.
@@ -33,10 +35,13 @@ Rock und Gesang gehen noch nicht.
 | Datei | Aufgabe |
 |---|---|
 | `genres.js` | Genres: Tempo, Harmonien, Zeichen am Himmel, passende Welten |
-| `worlds.js` | die acht Welten: Farben, Boden, Wetter, Raumklang |
+| `worlds.js` | die 52 Orte: Licht, Farben, Boden, Wetter, Raumklang, Wörter |
+| `places.js` | was an jedem Ort steht, fährt und passiert |
+| `meshes.js` | einfache Grundformen, aus denen alles gebaut ist |
+| `shaders.js` | Gelände, Himmel, Wasser, Materialien (GLSL) |
 | `words.js` | macht aus einem Satz Änderungen am Beat |
 | `sound.js` | komponiert und spielt die Beats, ohne Samples und ohne Cloud |
-| `world.js` | zeichnet die Landschaft (WebGL 2, keine Bibliothek) |
+| `world.js` | setzt den Ort zusammen und zeichnet ihn (WebGL 2, keine Bibliothek) |
 | `app.js` | verbindet Mikrofon, Knopf, Beat und Bild |
 
 Tests: `node --test words.test.mjs`
