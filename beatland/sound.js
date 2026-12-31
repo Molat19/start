@@ -240,7 +240,7 @@ export class Sound {
     const since = bar - this.dropBar, sec = since < 0 ? -1 : since % 16;
     const build = since < 0 || sec >= 14, lastBuild = since === -1 || sec === 15, full = !build, late = sec >= 8 || (this.peak && since < 8 && since >= 0);
     if (s === 0 && lastBuild) this.riser(t, d * 16);
-    if (s === 0 && since > 0 && since % 32 === 31) this.hit(t, 'travel', 1);
+    if (s === 0 && since > 0 && since % 64 === 63) this.hit(t, 'travel', 1);
     if (s === 0 && since >= 0 && sec === 0 && !mute.drums) this.impact(t);
     if (s === 0) this.hit(t, 'bar', bar);
 
