@@ -33,11 +33,22 @@ Alles geht auf drei Wegen: antippen, schreiben oder sagen.
 - Der Pfeil oben nimmt jede Änderung zurück, bis zu achtzig Schritte. „Wiederholen“ holt sie wieder.
 - Der Ort oben links wechselt die Welt. Ein Tipp in die Landschaft blendet alles andere aus.
 - Der rote Regler unten rechts: drehen macht den Loop härter, drücken macht den Drop.
+- Der Stapel oben öffnet „Meine Loops“: benennen, öffnen, löschen, neu anfangen, als Video oder Paket mitnehmen.
 
 Das Mikro bleibt an, bis man es wieder antippt oder „Fertig“ sagt. Nach jedem Satz passiert sofort etwas, solange man spricht wird der Loop
 leiser. Nach einer Minute ohne ein Wort geht es von allein aus. Ist ein Sound offen, gelten „tiefer“ oder „mehr Hall“ für ihn.
 Steht Text im Feld, wird das Mikro zum Pfeil und schickt ab. Hat der Browser keine Spracherkennung, geht am Handy das Mikro auf der
 Tastatur: Nach dem Diktat geht es von allein los. Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Google.
+
+## Behalten und mitnehmen
+
+Ab zwei Sounds speichert sich ein Loop nach jeder Änderung von selbst, und der letzte steht beim nächsten Besuch wieder da. Gespeichert
+wird im Browser. Läuft die Seite in Claude, liegen die Loops zusätzlich beim eigenen Konto und sind auf jedem Gerät da, sehen kann sie nur man selbst.
+
+- **Paket fürs Musikprogramm**: ein ZIP mit dem ganzen Loop als WAV, jeder Spur einzeln als WAV und den Noten als MIDI. Vier Takte, die nahtlos
+  im Kreis laufen. Tempo und Tonart stehen im Dateinamen. Im Musikprogramm legt man die eigenen Plugins auf die MIDI-Spuren.
+- **Video**, hoch oder quer: Der Beat baut sich Sound für Sound auf, die Welt wächst mit, dann kommt der Drop. Chrome am Computer und Safari
+  nehmen MP4 auf, das auch Instagram nimmt. Kann der Browser das nicht, sagt die Seite es. Während der Aufnahme muss sie offen bleiben.
 
 ## Was es versteht
 
@@ -45,7 +56,7 @@ Tastatur: Nach dem Diktat geht es von allein los. Schreiben geht überall. Chrom
 - Mehrere auf einmal: „Kick, Snare und Klavier“. Bis zu zwölf Sounds laufen zusammen.
 - Eigenschaften: tief, hoch, dunkel, hell, hart, weich, schnell, langsam, kurz, lang, leise, laut, „mit Hall“, „mit Echo“
 - Ändern: „Geige lauter“, „andere Snare“, „anderes Muster für die Kick“, „nur Chor“, „Hi-Hats stumm“, „Geige raus“, „alles weg“
-- Der ganze Loop: „schneller“, „145“, „härter“, „dunkler“, „Drop“, „Pause“, „Weiter“, „Rückgängig“
+- Der ganze Loop: „schneller“, „145“, „härter“, „dunkler“, „Drop“, „Pause“, „Weiter“, „Rückgängig“, „Meine Loops“, „Neuer Loop“
 - Stil: „Techno“ stellt Tempo und Muster aller Spuren um, selbst Gemaltes bleibt. „Techno-Kick“ gilt nur für die eine. Es gibt Trap, Dark Trap, Drill, House, Techno und Rock.
 - Orte: „nach Tokio“, „auf dem Schiff“, „anderer Ort“
 
@@ -81,8 +92,10 @@ liegen nicht im Repo.
 | `klang.js` | lädt die Klangbibliothek und berechnet eigene Drums |
 | `klaenge.js` | wie man die Instrumente nennt und was sie im Loop spielen |
 | `world.js` | lässt die Teile wachsen und zeichnet sie (WebGL 2, keine Bibliothek) |
+| `merken.js` | merkt sich Loops im Browser und beim Konto, prüft alles beim Laden |
+| `mitnehmen.js` | rechnet das Paket (WAV, MIDI, ZIP) aus und nimmt Videos auf |
 | `app.js` | Bedienung: verbindet Mikrofon, Tippen, Regler, Klang und Bild |
 
-Tests: `node --test words.test.mjs klang.test.mjs`
+Tests: `node --test words.test.mjs klang.test.mjs mitnehmen.test.mjs`
 
 Schrift: Saira Extra Condensed, SIL Open Font License (`saira-LICENSE.txt`).

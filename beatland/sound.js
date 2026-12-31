@@ -15,7 +15,7 @@ const MADE = { kick: 1.25, snare: 1.25, clap: 1.05, rim: .8, hat: .62, open: .5,
 const curve = k => { const c = new Float32Array(1025), n = Math.tanh(k); for (let i = 0; i < 1025; i++) c[i] = Math.tanh(k * (i / 512 - 1)) / n; return c; };
 
 export class Sound {
-  constructor(ctx) {
+  constructor(ctx, share = null) {                               // share: Aufnahmen und Labor eines anderen Mischpults mitbenutzen
     this.ctx = ctx; this.events = []; this.i = 0; this.next = 0; this.gap = -9; this.st = null; this.timer = null; this.margin = .14; this.tracks = new Map();
     const G = (v, to) => { const n = ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     this.out = G(.9, ctx.destination);
@@ -62,7 +62,7 @@ export class Sound {
     // Brandung: tiefes Rauschen, das alle paar Sekunden an- und abschwillt
     this.sea = air(this.buf.noise, 'lowpass', 520, .4, .7); this.swell = G(0, this.sea.g.gain); for (const [f, v] of [[.083, .6], [.057, .4]]) { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(G(v, this.swell)); o.start(); }
     this.crackle = air(this.buf.vinyl, 'highpass', 900, .5, 1); this.fire = air(this.buf.feuer, 'lowpass', 4200, .5, 1);
-    this.G = G; this.lib = new Library(ctx); this.lab = new Lab(ctx); this.turn = {}; this.lib.load().catch(() => {});
+    this.G = G; this.lib = share?.lib || new Library(ctx); this.lab = share?.lab || new Lab(ctx); this.turn = {}; this.lib.load().catch(() => {});
   }
   make(sec, fn, ch = 1) {
     const sr = this.ctx.sampleRate, n = Math.ceil(sec * sr), b = this.ctx.createBuffer(ch, n, sr);
@@ -131,7 +131,7 @@ export class Sound {
     for (const [d, x] of [[this.duckBass, rock ? .7 : four ? .18 : .6], [this.duckMusic, rock ? .82 : four ? .3 : .55]]) { d.gain.cancelScheduledValues(t); d.gain.setValueAtTime(x, t); d.gain.linearRampToValueAtTime(1, t + rel); } this.hit(t, 'kick', v);
   }
   sub(L, t, n, dur, slide, v = 1) {
-    const ctx = this.ctx, o = ctx.createOscillator(), g = this.G(0, L.in), f = hz(n), last = L.last; if (last && last.end > t) { const p = last.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0, t, .006); }
+    const ctx = this.ctx, o = ctx.createOscillator(), g = this.G(0, L.in), f = hz(n), last = L.last; if (last && last.end > t) { const p = last.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0, t, .006); }
     o.frequency.setValueAtTime(f * L.low.from, t); o.frequency.exponentialRampToValueAtTime(f, t + .028); if (slide) { o.frequency.setValueAtTime(f, t + dur * .55); o.frequency.exponentialRampToValueAtTime(hz(n + slide), t + dur * .75); }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.95 * v, t + .004); g.gain.exponentialRampToValueAtTime(L.low.tail * v, t + dur * .85); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); o.start(t); o.stop(t + dur + .05); L.last = { g, end: t + dur };
   }
@@ -184,7 +184,7 @@ export class Sound {
   // Neuer Zustand: neue Spuren kommen auf der nächsten Eins dazu, entfernte gehen sofort
   set(st) {
     const now = this.ctx.currentTime, was = this.st, ease = (a, v, s = .15) => a.setTargetAtTime(v, now, s), song = `${st.seed}|${st.style}|${st.tone}`, moved = this.song !== song, empty = !this.tracks.size; this.st = st; this.song = song;
-    const keep = new Set(st.layers.map(l => l.id)); for (const [id, L] of this.tracks) if (!keep.has(id)) this.off(id, L); for (const l of st.layers) { const L = this.tracks.get(l.id); if (!L) this.tracks.set(l.id, this.track(l, st)); else if (L.l !== l || moved) this.tune(L, l, st); }
+    const keep = new Set(st.layers.map(l => l.id)); for (const [id, L] of this.tracks) if (!keep.has(id)) this.off(id, L); for (const l of st.layers) { let L = this.tracks.get(l.id); if (L && L.l.role !== l.role) { this.off(l.id, L); L = null; } if (!L) this.tracks.set(l.id, this.track(l, st)); else if (L.l !== l || moved) this.tune(L, l, st); }
     ease(this.out.gain, st.vol); const wo = WORLDS[st.world] || WORLDS.regen, four = st.style === 'house' || st.style === 'techno'; this.ambient(st.layers.filter(l => l.role === 'amb' && !l.mute), st.playing);
     ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5); ease(this.bassIn.gain, .97 + st.hard * .8); ease(this.bassOut.gain, four ? .44 : .20); ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6)); ease(this.delay.delayTime, 60 / st.bpm * .75, .05);
     if (empty && this.tracks.size && !(was?.playing && this.timer)) { this.i = 0; this.gap = -9; this.wait = true; }

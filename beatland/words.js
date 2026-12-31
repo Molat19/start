@@ -6,7 +6,7 @@ import { DRUMS, pattern, gridOf, notesOf } from './loop.js';
 import { fit } from './teile.js';
 
 export const MAX = 12;
-export const START = { layers: [], next: 1, style: null, world: 'regen', picked: false, seen: [], bpm: 140, hard: .35, dark: .4, vol: .9, tone: 0, swing: null, seed: 1, salt: 0, playing: false };
+export const START = { layers: [], next: 1, style: null, world: 'regen', picked: false, seen: [], bpm: 140, hard: .35, dark: .4, vol: .9, tone: 0, swing: null, seed: 1, salt: 0, playing: false, loop: '' };
 // Orte, die auch mit wenigen Teilen schon schön sind. Hier fängt es an, wenn niemand einen Ort nennt.
 export const FIRST = ['regen', 'hochland', 'karst', 'felstuerme', 'strand', 'lagune', 'wasserfall', 'eis', 'herbstfluss', 'leuchtturm', 'canyon', 'terrassen', 'grasland', 'santorini'];
 

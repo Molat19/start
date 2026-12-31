@@ -105,12 +105,21 @@ section button:hover, section button[aria-current] { color: var(--neon); }
 #count { width: 100%; max-width: 1180px; margin: 0 auto 22px; color: var(--dim); }
 [data-load] { opacity: .5; }
 [hidden] { display: none !important; }
+/* Meine Loops */
+#cur { max-width: 1180px; margin: 0 auto 20px; } #name { width: 100%; max-width: 620px; display: block; font-size: 24px; } #saved, #note, #clip-note { margin: 8px 0 12px; color: var(--dim); font-size: 18px; min-height: 23px; } #take { display: flex; flex-wrap: wrap; gap: 8px; } #take .chip:disabled { opacity: .4; }
+#shelf { list-style: none; margin: 0 auto; padding: 0; max-width: 1180px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px 28px; } #shelf li { display: flex; align-items: center; gap: 4px; }
+.load { flex: 1 1 0; display: flex; align-items: center; gap: 14px; padding: 0; text-align: left; } .load img, .load i { flex: none; width: 104px; height: 62px; border-radius: 8px; background: rgb(255 255 255 / .08); object-fit: cover; } .load div { flex: 1 1 0; } .load b, .load span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .load b { font-weight: 300; font-size: 21px; } .load span { color: var(--dim); font-size: 17px; }
+.del { flex: none; padding: 0 6px; color: var(--dim); font-size: 17px; }
+/* Aufnahme: nur die Landschaft, darunter eine schmale Leiste, die nicht mit aufs Video kommt */
+.film { background: #000; } .film header, .film footer { visibility: hidden; } .film canvas { inset: 0; margin: auto; width: min(100vw, calc(100vh * var(--w) / var(--h))); height: auto; aspect-ratio: var(--w) / var(--h); }
+#shoot { position: fixed; inset: auto 0 0; padding: 14px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) var(--edge); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; background: rgb(0 0 0 / .62); } #shoot[hidden] { display: none; } #shoot p { margin: 0; flex: 1 1 auto; } #bar { order: 3; flex: 0 0 100%; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .2); } #bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--neon); }
+#video { display: block; margin: 0 auto; max-width: 100%; max-height: calc(100vh - 170px); border-radius: 10px; background: #000; } #clip-note { text-align: center; }
 #find { width: 100%; max-width: 1180px; margin: 0 auto 6px; display: block; flex: none; height: 48px; font-size: 20px; }
 @media (max-width: 900px) { #two { grid-template-columns: 1fr; margin: 6px 0 8px; } #edit[data-tab=muster] #rules, #edit[data-tab=klang] #paint, #edit[data-tab=muster] .k, #edit[data-tab=klang] .m { display: none; } }
 @media (min-width: 901px) { .tabs { display: none; } }
 @media (max-width: 700px) { #loop { grid-template-columns: 1fr; } #cells { grid-template-columns: repeat(8, 1fr); gap: 6px; } }
 @media (max-width: 480px) { dialog { font-size: 18px; } #list, #instruments { columns: 2; column-gap: 20px; } section button { font-size: 20px; } #instruments button { font-size: 18px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } .steps i { width: 6px; height: 6px; } .row { min-height: 38px; } .tog { height: 38px; } .acts { column-gap: 18px; } #open b { font-size: 24px; } #whole { padding: 0 8px; } }
-@media (max-width: 350px) { .acts { column-gap: 11px; } .tabs button { padding: 0 11px; } }
+@media (max-width: 350px) { #whole { padding: 0 2px; } .icon { width: 40px; } .acts { column-gap: 11px; } .tabs button { padding: 0 11px; } }
 @media (max-height: 720px) and (max-width: 900px), (max-height: 560px) { .editing form, .editing #line { display: none; } }
 @media (max-height: 420px) { #line { font-size: 16px; min-height: 0; margin-bottom: 4px; } footer { padding-top: 26px; } header { padding-bottom: 20px; } #loop { max-height: 24vh; grid-template-columns: 1fr 1fr; } #notes { height: 130px; } #cells { grid-template-columns: repeat(16, 1fr); } #cells button { height: 44px; } #knob { width: 60px; height: 60px; } #drop { inset: 9px; font-size: 16px; } #mic { width: 48px; height: 48px; } #more { margin-bottom: 2px; } input[type=text] { height: 46px; } .rules { grid-template-columns: repeat(4, 1fr); } }
 </style>
@@ -120,6 +129,7 @@ section button:hover, section button[aria-current] { color: var(--neon); }
 <header>
   <button id="open" type="button" aria-haspopup="dialog" aria-label="Ort wechseln"><b><span id="place">Beatland</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1.5 1.5 7 7l5.5-5.5"/></svg></b><span id="info">Noch ist hier nichts.</span></button>
   <button id="whole" type="button" aria-expanded="false" aria-label="Der ganze Loop: Tempo, Stil, Tonart"><b id="bpm">140</b> BPM</button>
+  <button id="keep" class="icon" type="button" aria-haspopup="dialog" aria-label="Meine Loops: öffnen, speichern, mitnehmen"><svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M6 5.8h12M8.5 2.8h7"/></svg></button>
   <button id="undo" class="icon" type="button" aria-label="Rückgängig" disabled><svg viewBox="0 0 24 24"><path d="M8.5 5 4 9.5 8.5 14M4 9.5h10a5.5 5.5 0 0 1 0 11h-4"/></svg></button>
   <button id="play" class="icon" type="button" aria-label="Abspielen" disabled><svg viewBox="0 0 24 24"><path class="a" d="M8 5.2v13.6L19 12z"/><path class="b" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
   <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
@@ -152,6 +162,12 @@ section button:hover, section button[aria-current] { color: var(--neon); }
     </div>
   </form>
 </footer>
+<div id="shoot" hidden><p>Aufnahme läuft. Dein Beat baut sich gerade auf.</p><div id="bar"><i></i></div><button id="cancel" type="button">Abbrechen</button></div>
+<dialog id="mine" aria-labelledby="mine-title"><div><h1 id="mine-title">Meine Loops</h1><button id="fresh" type="button">Neuer Loop</button><button id="mine-done" class="done" type="button">Fertig</button></div>
+  <div id="cur"><input id="name" type="text" aria-label="Name von diesem Loop" maxlength="60" autocomplete="off" enterkeyhint="done"><p id="saved">Speichert sich von selbst.</p>
+    <div id="take"><button id="film-tall" class="chip" type="button">Video hoch</button><button id="film-wide" class="chip" type="button">Video quer</button><button id="pack" class="chip" type="button">Paket fürs Musikprogramm</button></div><p id="note" role="status"></p></div>
+  <ul id="shelf" aria-label="Gespeicherte Loops"></ul></dialog>
+<dialog id="clip" aria-labelledby="clip-title"><div><h1 id="clip-title">Dein Video</h1><button id="clip-done" type="button">Schließen</button><button id="clip-save" class="done" type="button">Speichern</button></div><video id="video" controls playsinline loop></video><p id="clip-note" role="status"></p></dialog>
 <dialog id="places" aria-labelledby="places-title"><div><h1 id="places-title">Wohin?</h1><button id="next" type="button">Überrasch mich</button><button id="close" class="done" type="button">Fertig</button></div><div id="list"></div></dialog>
 <dialog id="sounds" aria-labelledby="sounds-title"><div><h1 id="sounds-title">Alle Klänge</h1><button id="quiet" class="done" type="button">Fertig</button></div><input id="find" type="text" aria-label="Klang suchen" placeholder="Suchen, zum Beispiel Flöte" autocomplete="off" enterkeyhint="search"><p id="count">Lädt.</p><div id="instruments"></div></dialog>
 <script type="module" src="app.js"></script>

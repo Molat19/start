@@ -90,7 +90,8 @@ export class World {
   }
   release(t) { const gl = this.gl; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); if (t.ms) gl.deleteFramebuffer(t.ms); if (t.rc) gl.deleteRenderbuffer(t.rc); if (t.rd) gl.deleteRenderbuffer(t.rd); }
   resize() {
-    const gl = this.gl, w = Math.max(2, Math.round(this.canvas.clientWidth * this.scale)), h = Math.max(2, Math.round(this.canvas.clientHeight * this.scale)); if (this.main && this.main.w === w && this.main.h === h) return;
+    const gl = this.gl, [w, h] = this.shot || [this.canvas.clientWidth, this.canvas.clientHeight].map(v => Math.max(2, Math.round(v * this.scale)));   // shot: feste Bildgröße während einer Aufnahme
+    if (this.main && this.main.w === w && this.main.h === h) return;
     this.canvas.width = w; this.canvas.height = h; for (const t of [this.main, this.ref, ...(this.mips || [])]) if (t) this.release(t); const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES), ms = s && s.length && !this.lean ? Math.min(4, s[0]) : 0;
     this.main = this.target(w, h, ms); this.ref = this.target(Math.max(2, w >> 1), Math.max(2, h >> 1), 0); this.mips = []; for (let i = 1; i <= 5; i++) { const a = w >> i, b = h >> i; if (Math.min(a, b) < 4) break; this.mips.push(this.target(a, b)); }
   }
@@ -210,13 +211,15 @@ export class World {
     if (!this.moment && t > this.nextMoment && this.lvl.leben?.y && this.place.moments?.length) this.startMoment(this.place.moments[Math.floor(Math.random() * this.place.moments.length)]);
     const T = this.text; if (T.until && t > T.until) T.to = 0; T.on = E(T.on, T.to, T.to ? .45 : .8);
     const c = wo.cam, x = path(this.z) * (wo.road[1] || c.still ? 1 : .92) + c.x, dry = wo.surface === 4 || c.still, under = wo.room ? wo.floor : wo.road[1] && wo.surface === 1 ? 0 : wo.surface === 5 && !c.still ? 0 : Math.max(this.heightAt(x, this.z + 1.5), this.heightAt(x, this.z + 4), dry ? -9 : 0);
-    this.camY = this.camJump ? under + c.y : E(this.camY, under + c.y, 1.2); this.camJump = false; this.camX = x; this.under = under; this.resize(); if (!(this.lean && performance.now() < this.hold)) this.draw();
+    this.camY = this.camJump ? under + c.y : E(this.camY, under + c.y, 1.2); this.camJump = false; this.camX = x; this.under = under; this.resize(); this.drawn = !(this.lean && performance.now() < this.hold); if (this.drawn) this.draw();
     this.pace(real * 1000);
   }
+  // Kleines Bild für die Liste, direkt nach dem Zeichnen, sonst ist die Leinwand schon wieder leer
+  picture(w = 208, h = 124) { const c = document.createElement('canvas'), W = this.canvas.width, H = this.canvas.height, k = Math.min(W / w, H / h); c.width = w; c.height = h; c.getContext('2d').drawImage(this.canvas, (W - w * k) / 2, (H - h * k) * .46, w * k, h * k, 0, 0, w, h); return c.toDataURL('image/jpeg', .62); }
   typing() { this.hold = performance.now() + 450; }              // auf langsamen Geräten hat Tippen Vorrang vor dem Zeichnen
   // Auflösung ans Gerät anpassen. Je langsamer, desto schneller und weiter runter: Tippen und Reden müssen immer flüssig bleiben.
   pace(ms) {
-    if (this.fixed || ms >= 2000) return; const a = this.ms; a.push(ms); this.sum = (this.sum || 0) + ms; if (a.length < 5 || a.length < 50 && this.sum < 1200) return;
+    if (this.fixed || this.shot || ms >= 2000) return; const a = this.ms; a.push(ms); this.sum = (this.sum || 0) + ms; if (a.length < 5 || a.length < 50 && this.sum < 1200) return;
     const s = a.sort((x, y) => x - y)[a.length >> 1], was = this.was; this.ms = []; this.sum = 0; if (s <= 25 || this.enough) return;
     if (was && s < 45 && s > was.s * .93) { this.scale = was.scale; this.enough = true; return; }      // kleiner hilft nicht: Dann drosselt das Gerät selbst (Stromsparen), also wieder scharf
     const [low, f] = s > 120 ? [.25, .5] : s > 60 ? [.35, .68] : [.5, .82]; if (s > 60 && !this.lean) { this.lean = true; this.main.w = 0; } if (this.scale <= low) return; this.was = { s, scale: this.scale }; this.scale = Math.max(low, this.scale * f);
