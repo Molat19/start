@@ -41,5 +41,5 @@ export const MESHES = {
   quad: [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, -.5], [.5, .5], [-.5, .5]].flatMap(([x, y]) => [x, y, 0, 0, 0, -1]),
   car: inUnit(car, 1.74, 1.34, 4.5), bow: inUnit(bow, 1, 1, 1), boat, arch, ring, rod,
 };
-export const PRIMS = Object.keys(MESHES), CAP = { box: 3200, cyl: 1100, quad: 700, ball: 500, roof: 400, trap: 260 };
+export const PRIMS = Object.keys(MESHES), CAP = { box: 3200, cyl: 1100, quad: 700, ball: 500, roof: 400, trap: 260, wheel: 440 };
 export const rockMesh = octa(3).flat(2);

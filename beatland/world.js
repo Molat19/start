@@ -114,7 +114,7 @@ export class World {
   }
   gemAt(i) {                                                     // das eine besondere Ding: bald nach der Ankunft und dann selten wieder
     const pl = this.place, z = this.z0 + 34 + i * (pl.one ? 420 : 190) * Math.max(1, this.world.cam.v / 3), side = pl.side || (['strand', 'lagune'].includes(this.id) ? 1 : (hash(this.seed[0] + 'g' + i) & 1 ? 1 : -1)), b = this.build('gem' + i, side), x = path(z) + side * pl.gx;
-    if (b.cloud) { b.at(path(z) + side * 7, z, 1.5, -side * .5); b.ball(0, -5.7, .3, [8.5, 5.8, 6.4], this.world.steep, 0).ball(-2.4, -5.6, 1.6, [6, 5.0, 5], this.world.steep, 0).ball(2.6, -5.8, 1.2, [5, 5.2, 4.4], this.world.steep, 0); for (let i = 0; i < 11; i++) { const a = i * .571, q = 1.5 + b.r() * 2.2; b.rock(b.o.x + Math.cos(a) * 3.7, b.o.z + Math.sin(a) * 3.0, q, q * .8); b.rocks.at(-1)[1] = -1.1 - b.r() * .5; } } else b.at(x, z, null, -side * .42); pl.gem(b); return { b, z };
+    if (b.cloud) { b.at(path(z) + side * 7, z, 1.5, -side * .5); b.ball(0, -5.7, .3, [8.5, 5.8, 6.4], this.world.high, 0).ball(-2.4, -5.6, 1.6, [6, 5.0, 5], this.world.high, 0).ball(2.6, -5.8, 1.2, [5, 5.2, 4.4], this.world.high, 0); for (let i = 0; i < 11; i++) { const a = i * .571, q = 1.5 + b.r() * 2.2; b.rock(b.o.x + Math.cos(a) * 3.7, b.o.z + Math.sin(a) * 3.0, q, q * .8); b.rocks.at(-1)[1] = -1.1 - b.r() * .5; } } else b.at(x, z, null, -side * .42); pl.gem(b); return { b, z };
   }
 
   frame(dt) {
