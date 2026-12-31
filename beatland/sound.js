@@ -1,5 +1,6 @@
 // Beat-Engine: komponiert Muster und spielt sie mit eigenen, berechneten Klängen. Keine Samples, keine Cloud.
 import { GENRES, rng, clamp } from './genres.js';
+import { WORLDS } from './worlds.js';
 
 const SCALES = { moll: [0, 2, 3, 5, 7, 8, 10], harm: [0, 2, 3, 5, 7, 8, 11], phryg: [0, 1, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10] };
 const KEYS = ['C', 'Cis', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'];
@@ -100,10 +101,10 @@ export class Sound {
     this.weather = G(0, this.out);
 
     const verb = ctx.createConvolver(); verb.buffer = this.make(2.6, (t, i, r) => (r() * 2 - 1) * Math.exp(-t * 2.4) * Math.min(1, t * 60), 2);
-    verb.connect(G(.55, this.duckMusic)); this.verb = G(1, verb);
+    verb.connect(this.verbOut = G(.55, this.duckMusic)); this.verb = G(1, verb);
     this.delay = ctx.createDelay(2); this.fb = G(.38, this.delay);
     const dl = ctx.createBiquadFilter(); dl.type = 'bandpass'; dl.frequency.value = 1700; dl.Q.value = .5;
-    this.delay.connect(dl); dl.connect(this.fb); dl.connect(G(.5, this.musicLP)); dl.connect(G(.2, this.verb));
+    this.delay.connect(dl); dl.connect(this.fb); dl.connect(this.echoOut = G(.5, this.musicLP)); dl.connect(G(.2, this.verb));
 
     // Schlagzeug einmal ausrechnen, danach nur noch abspielen: schont kleine Rechner
     const metal = t => { let s = 0; for (const f of [2.0, 3.01, 4.16, 5.43, 6.79, 8.21]) s += Math.sign(Math.sin(t * f * 6283 * .53)); return s / 6; };
@@ -122,6 +123,12 @@ export class Sound {
     };
     const rs = ctx.createBufferSource(); rs.buffer = this.buf.rain; rs.loop = true;
     const rf = ctx.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 420; rs.connect(rf); rf.connect(this.weather); rs.start();
+    this.rainF = rf;
+    // Wind, Brummen und Grillen für die Welten ohne Regen
+    const air = (buf, type, f, Q, rate) => { const b = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = G(0, this.out); b.buffer = buf; b.loop = true; b.playbackRate.value = rate; q.type = type; q.frequency.value = f; q.Q.value = Q; b.connect(q); q.connect(g); b.start(); return { g, q }; };
+    this.wind = air(this.buf.noise, 'bandpass', 460, 1.1, .8); this.rumble = air(this.buf.noise, 'lowpass', 95, .7, .5);
+    const lfo = ctx.createOscillator(), lg = G(170, this.wind.q.frequency); lfo.frequency.value = .11; lfo.connect(lg); lfo.start();
+    this.night = air(this.make(3, t => { const a = t % .75 < .16 ? Math.max(0, Math.sin(t * 6.283 * 32)) : 0, b = (t + .4) % 1.5 < .2 ? Math.max(0, Math.sin(t * 6.283 * 27)) : 0; return Math.sin(t * 6.283 * 4300) * a * .5 + Math.sin(t * 6.283 * 3720) * b * .35; }), 'highpass', 1800, .5, 1);
     this.G = G;
   }
   make(sec, fn, ch = 1) {
@@ -209,9 +216,12 @@ export class Sound {
     const now = this.ctx.currentTime, p = this.st, ease = (a, v, s = .15) => a.setTargetAtTime(v, now, s);
     if (st.genre && (!p || p.genre !== st.genre || p.seed !== st.seed || p.melody !== st.melody)) this.song = compose(st.genre, st.seed, st.melody);
     this.st = st;
-    ease(this.out.gain, st.vol); ease(this.weather.gain, st.rain * .16);
+    ease(this.out.gain, st.vol); 
+    const wo = WORLDS[st.world] || WORLDS.regen, A = wo.air, w = .35 + st.rain * .65;
+    ease(this.weather.gain, st.rain * .16 * A.rain, .5); ease(this.rainF.frequency, A.freq, .5); ease(this.wind.g.gain, .34 * A.wind * w, .8); ease(this.wind.q.frequency, A.freq, .8); ease(this.rumble.g.gain, .20 * A.rumble, .8); ease(this.night.g.gain, .07 * A.night, .8);
+    ease(this.verbOut.gain, .55 * wo.space.verb, .5); ease(this.echoOut.gain, .5 * wo.space.echo, .5);
     ease(this.bassIn.gain, .55 + st.bass * .7 + st.hard * .8); ease(this.bassOut.gain, (st.genre === 'house' || st.genre === 'techno' ? .24 : .10) + st.bass * (st.genre === 'house' || st.genre === 'techno' ? .4 : .2));
-    ease(this.musicLP.frequency, 700 * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6));
+    ease(this.musicLP.frequency, 700 * wo.space.lp * 2 ** (clamp(1.15 - st.dark * .9 + st.hard * .5) * 3.6));
     if (st.genre) ease(this.delay.delayTime, 60 / st.bpm * .75, .05);
     if (fresh) { this.i = 0; this.dropBar = 2; this.peak = false; this.next = now + .06; if (this.lastSub) this.lastSub.g.gain.setTargetAtTime(0, now, .02); }
     if (st.playing && st.genre && !this.timer) { this.next = Math.max(this.next, now + .06); this.timer = setInterval(() => this.tick(), 25); this.tick(); }
@@ -230,6 +240,7 @@ export class Sound {
     const since = bar - this.dropBar, sec = since < 0 ? -1 : since % 16;
     const build = since < 0 || sec >= 14, lastBuild = since === -1 || sec === 15, full = !build, late = sec >= 8 || (this.peak && since < 8 && since >= 0);
     if (s === 0 && lastBuild) this.riser(t, d * 16);
+    if (s === 0 && since > 0 && since % 32 === 31) this.hit(t, 'travel', 1);
     if (s === 0 && since >= 0 && sec === 0 && !mute.drums) this.impact(t);
     if (s === 0) this.hit(t, 'bar', bar);
 

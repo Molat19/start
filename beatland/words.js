@@ -1,7 +1,8 @@
 // Macht aus einem gesprochenen Satz Änderungen am Beat. Läuft ohne Internet.
 import { GENRES, hash, clamp } from './genres.js';
+import { WORLDS, WORLD_IDS } from './worlds.js';
 
-export const START = { genre: null, bpm: 140, hard: .45, dark: .5, rain: .55, bass: .6, hats: .5, vol: .9,
+export const START = { genre: null, world: 'regen', journey: true, seen: ['regen'], bpm: 140, hard: .45, dark: .5, rain: .55, bass: .6, hats: .5, vol: .9,
   mute: {}, seed: 1, melody: 1, playing: false };
 
 // Spracherkennung schreibt "Trap" gern als "Trapp" oder "Treppe" und "House" als "Haus".
@@ -29,12 +30,24 @@ const FILLER = new Set(('mach mache machen mir mal bitte ein eine einen einem ei
 
 export const tokens = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(Boolean);
 
+// Nächste Welt: erst alle anderen zeigen, dann von vorn. Lieblingswelten des Genres kommen zuerst.
+export function nextWorld(st) {
+  const seen = st.seen || [], fav = GENRES[st.genre]?.worlds || [];
+  const left = l => l.filter(w => w !== st.world && !seen.includes(w));
+  const pool = left(fav).length ? left(fav) : left(WORLD_IDS).length ? left(WORLD_IDS) : WORLD_IDS.filter(w => w !== st.world);
+  return pool[hash(`${st.seed}:${st.world}:${seen.length}`) % pool.length];
+}
+export function goTo(st, world) {
+  const seen = (st.seen || []).filter(w => w !== world); if (seen.length >= WORLD_IDS.length - 1) seen.length = 0;
+  return { ...st, world, seen: [...seen, world] };
+}
+
 // Liefert { next, says, hint, hits, fresh, drop, rest }
 export function understand(text, state) {
   let t = ' ' + tokens(text).join(' ') + ' ';
   const next = { ...state, mute: { ...state.mute } };
   const says = [];
-  let hits = 0, fresh = false, drop = false, hint = '', sign = '';
+  let hits = 0, fresh = false, drop = false, goal = null, places = 0, hint = '', sign = '';
   const eat = (re, fn) => {
     const m = t.match(re);
     if (!m) return false;
@@ -56,6 +69,12 @@ export function understand(text, state) {
     })) break;
   }
 
+  // Welten: "in die Wüste", "andere Welt", "bleib hier"
+  eat(/\b(andere|neue|nächste|weitere)\s+(welt|landschaft|ort|umgebung)\b|\b(anderen|neuen|nächsten)\s+ort\b|\bwoanders(\s*hin)?\b|\breise?\s+weiter\b/, () => { goal = 'next'; }) ||
+  eat(/\b(bleib\w*|warte)\s+(hier|da|in dieser welt)\b|\bhierbleiben\b/, () => { next.journey = false; says.push('BLEIBT HIER'); }) ||
+  eat(/\b(reisen?|weiterreisen|weiterziehen)\b/, () => { next.journey = true; goal = 'next'; });
+  for (const id of WORLD_IDS) if (goal === null && eat(WORLDS[id].words, () => { goal = id; places++; })) break;
+
   // "nur Drums", "ohne Hats", "Melodie weg", "Bass wieder rein"
   eat(/\b(alles)\s+(wieder\s+)?(rein|an|zurück)\b/, () => { next.mute = {}; says.push('ALLES REIN'); });
   for (const [id, w] of LAYERS) {
@@ -74,10 +93,11 @@ export function understand(text, state) {
   eat(/\bweniger\s+(hi\s*-?\s*hats?|hihats?|hats?)\b/, () => move('hats', -.3, 'WENIGER HATS'));
 
   // Wetter
-  eat(/\b(kein(en)?|ohne)\s+regen\b|\bregen\s+(weg|aus)\b/, () => { next.rain = 0; says.push('KEIN REGEN'); }) ||
-  eat(/\b(weniger|leichter|leichten|leichtem)\s+regen\b/, () => { next.rain = clamp(next.rain - .3); says.push('WENIGER REGEN'); }) ||
-  eat(/\b(gewitter|sturm|stürmisch\w*|unwetter|blitze?|donner)\b/, () => { next.rain = 1; says.push('GEWITTER'); }) ||
-  eat(/\b(mehr|viel|starke\w*|heftige\w*)?\s*regen\b/, () => { next.rain = clamp(Math.max(next.rain + .25, .8)); says.push('MEHR REGEN'); });
+  eat(/\b(kein(en)?|ohne)\s+regen\b|\bregen\s+(weg|aus)\b/, () => { next.rain = 0; says.push('KEIN ' + WORLDS[next.world].weather); }) ||
+  eat(/\b(weniger|leichter|leichten|leichtem)\s+regen\b/, () => { next.rain = clamp(next.rain - .3); says.push('WENIGER ' + WORLDS[next.world].weather); }) ||
+  eat(/\b(schneesturm|sandsturm|blasen|funken|nebel)\b/, () => { next.rain = 1; }) ||
+  eat(/\b(gewitter|sturm|stürmisch\w*|unwetter|blitze?|donner)\b/, () => { next.rain = 1; says.push(WORLDS[next.world].storm ? 'GEWITTER' : 'STURM'); }) ||
+  eat(/\b(mehr|viel|starke\w*|heftige\w*)?\s*regen\b/, () => { next.rain = clamp(Math.max(next.rain + .25, .8)); says.push('MEHR ' + WORLDS[next.world].weather); });
 
   // Tempo
   eat(/\b(\d{2,3})\s*(bpm|beats)?\b/, m => { const n = +m[1]; if (n >= 60 && n <= 200) { next.bpm = n; says.push(n + ' BPM'); } });
@@ -103,8 +123,9 @@ export function understand(text, state) {
   const quiet = says.includes('PAUSE');
   if (hits && !quiet) next.playing = true;
 
-  // Kein Befehl dabei? Dann baut der Satz selbst eine neue Welt.
-  if (!hits && !sign && tokens(text).length) { fresh = true; next.playing = true; }
+  // Kein Befehl dabei, höchstens ein Ort? Dann baut der Satz selbst einen neuen Beat.
+  const vague = hits === places && (places === 0 || rest.length >= 2);
+  if (vague && !sign && tokens(text).length) { fresh = true; next.playing = true; }
   if (!next.genre && !sign && !quiet) {
     const ids = Object.keys(GENRES); next.genre = ids[hash(text) % ids.length];
     if (!says.some(s => s.endsWith('BPM'))) next.bpm = GENRES[next.genre].bpm;
@@ -115,11 +136,15 @@ export function understand(text, state) {
     next.melody = next.seed;
   }
   delete next.fromWords;
+  let to = next;
+  if (goal && goal !== 'next') to = goTo(next, goal); else if (goal === 'next' || (fresh && !quiet)) to = goTo(next, nextWorld(next));
+  const travel = to.world !== state.world && !fresh;
+  if (travel && goal === 'next' || (travel && !says.length)) says.push(WORLDS[to.world].name.toUpperCase());
   if (!sign) {
     const name = next.genre ? GENRES[next.genre].name.toUpperCase() : '';
     sign = fresh ? `${name} ${next.bpm}` : says.slice(-2).join(' ') || name;
   }
-  return { next, sign, hint, hits, fresh, drop, rest };
+  return { next: to, sign, hint, hits, vague, fresh, travel, drop, rest };
 }
 
 // Antwort der KI prüfen, bevor sie irgendetwas verändert.
@@ -131,9 +156,9 @@ export function fromAI(a, state, text) {
   const mute = {};
   if (Array.isArray(a.mute)) for (const m of a.mute) if (LAYER_NAME[m]) mute[m] = true;
   return {
-    next: { ...state, genre: a.genre, bpm: Math.round(num(a.bpm, g.bpm, 60, 200)), hard: num(a.hard, .5), dark: num(a.dark, .5),
+    next: { ...goTo({ ...state, seed, genre: a.genre }, WORLDS[a.world] ? a.world : nextWorld({ ...state, seed, genre: a.genre })), genre: a.genre, bpm: Math.round(num(a.bpm, g.bpm, 60, 200)), hard: num(a.hard, .5), dark: num(a.dark, .5),
       rain: num(a.rain, g.look.rain), bass: num(a.bass, .6), hats: num(a.hats, .5), mute, seed, melody: seed, playing: true },
     sign: String(a.sign || g.name).replace(/[^\p{L}\p{N}\s.:&-]/gu, '').trim().slice(0, 18).toUpperCase() || g.name.toUpperCase(),
-    fresh: true, drop: false, hint: '', hits: 1, rest: [],
+    fresh: true, travel: false, drop: false, hint: '', hits: 1, vague: false, rest: [],
   };
 }

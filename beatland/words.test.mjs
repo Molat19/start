@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { understand, fromAI, START } from './words.js';
+import { understand, fromAI, nextWorld, goTo, START } from './words.js';
+import { WORLDS, WORLD_IDS } from './worlds.js';
 import { compose } from './sound.js';
 import { GENRES } from './genres.js';
 
@@ -19,7 +20,7 @@ test('Alles in einem Satz', () => {
 });
 test('Kleine Änderungen lassen den Beat stehen', () => {
   for (const t of ['schneller', 'mehr Bass', 'härter', 'ohne Hi-Hats', 'mehr Regen', 'Drop']) {
-    const r = u(t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t);
+    const r = u(t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t); assert.equal(r.next.genre, 'trap', t); assert.equal(r.travel, false, t); assert.equal(r.next.world, 'regen', t);
   }
   assert.equal(u('schneller').next.bpm, 148);
   assert.equal(u('ein bisschen langsamer').next.bpm, 136);
@@ -48,7 +49,27 @@ test('Pause und weiter', () => {
 });
 test('Freier Satz baut immer etwas, und immer dasselbe', () => {
   const a = u('nachts um drei auf der Autobahn', START), b = u('nachts um drei auf der Autobahn', START);
-  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.equal(a.hits, 0);
+  assert.ok(a.next.genre && a.fresh); assert.deepEqual(a.next, b.next); assert.ok(a.vague); assert.equal(a.next.world, 'stadt');
+});
+test('Welten per Stimme, der Beat läuft weiter', () => {
+  for (const [t, w] of [['ab in die Wüste', 'wueste'], ['Unterwasser', 'tiefsee'], ['auf den Mond', 'mond'], ['ich will in die Stadt', 'stadt'], ['Eis', 'eis'], ['Dschungel', 'wald'], ['Lava', 'vulkan']]) {
+    const r = u(t); assert.equal(r.next.world, w, t); assert.ok(r.travel, t); assert.equal(r.fresh, false, t); assert.equal(r.next.seed, 5, t);
+  }
+  const d = u('Drill unter Wasser', START); assert.equal(d.next.genre, 'drill'); assert.equal(d.next.world, 'tiefsee'); assert.ok(d.fresh);
+  for (const t of ['andere Welt', 'nächste Welt', 'woanders hin']) { const r = u(t); assert.notEqual(r.next.world, 'regen', t); assert.ok(r.travel && !r.fresh, t); }
+  assert.equal(u('bleib hier').next.journey, false); assert.equal(u('bleib hier').travel, false);
+  assert.equal(u('mehr Regen', { ...on, world: 'eis' }).sign, 'MEHR SCHNEE');
+});
+test('Jeder neue Beat zeigt eine andere Welt', () => {
+  let st = on; for (const t of ['Drill', 'House', 'Trap', 'Techno', 'Dark Trap', 'Trap', 'was Neues']) { const r = u(t, st); assert.notEqual(r.next.world, st.world, t); st = r.next; }
+});
+test('Die Reise zeigt alle Welten, bevor sich eine wiederholt', () => {
+  for (let seed = 0; seed < 50; seed++) for (const genre in GENRES) {
+    let st = { ...START, genre, seed }; const got = [st.world];
+    for (let i = 1; i < WORLD_IDS.length; i++) { st = goTo(st, nextWorld(st)); got.push(st.world); }
+    assert.equal(new Set(got).size, WORLD_IDS.length, got.join());
+    const n = nextWorld(st); assert.ok(WORLDS[n] && n !== st.world);
+  }
 });
 test('Rock wird ehrlich abgelehnt und ändert nichts', () => {
   const r = u('mach Rock'); assert.equal(r.next.genre, 'trap'); assert.equal(r.next.seed, 5); assert.ok(r.hint);
