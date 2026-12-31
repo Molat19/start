@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { understand, fromAI, nextWorld, goTo, learn, START } from './words.js';
+import { understand, fromAI, nextWorld, goTo, learn, START, spoken } from './words.js';
 import { SAY } from './klaenge.js';
 import { WORLDS, WORLD_IDS, GROUPS } from './worlds.js';
 import { PLACES } from './places.js';
@@ -130,4 +130,20 @@ test('Namen aus dem Verzeichnis und kein Instrument klaut einen Ort', () => {
 });
 test('KI darf ein Instrument vorschlagen', () => {
   assert.equal(fromAI({ genre: 'rock', instrument: 'Hammondorgel' }, START, 'x').next.genre, 'rock'); assert.ok(fromAI({ genre: 'trap', instrument: 'Sitar' }, START, 'x').next.pick.lead === 'sitar'); assert.deepEqual(fromAI({ genre: 'trap', instrument: 42 }, START, 'x').next.pick, {});
+});
+test('Kein Feld überschreibt eine Methode mit demselben Namen (das hat schon einmal das Bild angehalten)', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['world.js', 'sound.js', 'klang.js', 'places.js']) for (const body of readFileSync(new URL('./' + f, import.meta.url), 'utf8').split(/\nexport class |\nclass /).slice(1)) {
+    const methods = new Set([...body.matchAll(/^  (?:async )?(\w+)\([^\n]*?\) \{/gm)].map(m => m[1])), fields = new Set([...body.matchAll(/this\.(\w+)\s*(?:\|\||\?\?|[-+*/])?=[^=>]/g)].map(m => m[1])); for (const o of body.matchAll(/Object\.assign\(this, \{([\s\S]*?)\}\);/g)) for (const m of o[1].matchAll(/(?:^|[,{ ])(\w+):/g)) fields.add(m[1]);
+    assert.deepEqual([...methods].filter(m => fields.has(m)), [], f);
+  }
+});
+test('Diktat über die Tastatur wird erkannt, Tippen und Einfügen nicht', () => {
+  assert.ok(spoken('', 'Trap am Meer', 'insertText')); assert.ok(spoken('Trap', 'Trap am Meer bei Nacht', 'insertCompositionText')); assert.ok(spoken('', 'Trap', 'insertDictationResult'));
+  assert.ok(!spoken('Tra', 'Trap', 'insertText')); assert.ok(!spoken('dunkler ', 'dunkler Schlagzeug', 'insertText')); assert.ok(!spoken('', 'Trap am Meer', 'insertFromPaste')); assert.ok(!spoken('Trap am Meer', 'Trap am Mee', 'deleteContentBackward'));
+});
+test('Auflösung: langsame Geräte werden in Sekunden flüssig, gedrosselte bleiben scharf', async () => {
+  globalThis.document ??= {}; const { World } = await import('./world.js'); const run = (cost, sec) => { const w = Object.assign(Object.create(World.prototype), { fixed: 0, ms: [], scale: 1, main: { w: 9 } }); for (let t = 0; t < sec * 1000;) { const d = cost(w.scale); w.pace(d); t += d; } return w; };
+  assert.equal(run(() => 16.7, 20).scale, 1); assert.equal(run(() => 33.3, 20).scale, 1);                    // schnell genug, oder vom Stromsparmodus gebremst
+  const slow = run(s => 40 + 800 * s * s, 6); assert.ok(slow.scale <= .3 && slow.lean); const mid = run(s => 8 + 30 * s * s, 20); assert.ok(mid.scale >= .5 && mid.scale < 1 && !mid.lean);
 });

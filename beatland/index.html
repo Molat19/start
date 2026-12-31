@@ -20,13 +20,15 @@ header > * { pointer-events: auto; }
 #open { margin-left: auto; }
 footer { position: fixed; inset: auto 0 0; padding: 70px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgb(4 1 2 / .82) 62%); pointer-events: none; }
 form { pointer-events: auto; max-width: 860px; margin: auto; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-#hint { flex: 0 0 100%; margin: 0; min-height: 25px; color: var(--ink); text-shadow: 0 0 12px #000, 0 0 4px #000; }
+#line { flex: 0 0 100%; margin: 0; min-height: 25px; color: var(--ink); text-shadow: 0 0 12px #000, 0 0 4px #000; }
+#think { min-height: 0; padding: 6px 2px; margin: -6px 0; text-decoration: underline; text-underline-offset: 4px; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; }
 input[type=text] { font: inherit; font-size: 22px; flex: 1 1 0; width: 0; height: 56px; color: var(--ink); background: none; border: 0; border-bottom: 1.5px solid rgb(255 255 255 / .38); border-radius: 0; padding: 0 2px; outline: none; }
 input[type=text]::placeholder { color: var(--dim); opacity: 1; }
 input[type=text]:focus { border-color: var(--neon); box-shadow: 0 9px 14px -11px var(--neon); }
 #mic { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / .5); display: grid; place-items: center; }
 #mic svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+#mic .s, #mic[data-face=send] .m { display: none; } #mic[data-face=send] .s { display: block; } #mic[data-face=send] { background: var(--ink); color: #14090b; border-color: var(--ink); }
 #mic[aria-pressed=true] { color: #fff; border-color: var(--neon); background: var(--neon); box-shadow: 0 0 34px 4px rgb(255 40 55 / .6); }
 #knob { flex: none; position: relative; width: 84px; height: 84px; touch-action: none; }
 #knob svg { width: 100%; height: 100%; display: block; cursor: grab; border-radius: 50%; }
@@ -53,7 +55,7 @@ section button:hover, section button[aria-current] { color: var(--neon); }
 [data-load] { opacity: .5; }
 [hidden] { display: none !important; }
 @media (max-width: 480px) { header { gap: 10px; } #next { display: none; } dialog { font-size: 18px; } #list, #instruments { columns: 2; column-gap: 20px; } section button { font-size: 20px; } #instruments button { font-size: 18px; } form { gap: 12px; } input[type=text] { font-size: 19px; } #knob { width: 76px; height: 76px; } #drop { inset: 13px; } }
-@media (max-height: 420px) { #hint { display: none; } footer { padding-top: 30px; } }
+@media (max-height: 420px) { #line { display: none; } footer { padding-top: 30px; } }
 </style>
 </head>
 <body>
@@ -68,9 +70,9 @@ section button:hover, section button[aria-current] { color: var(--neon); }
 </header>
 <footer>
   <form id="form" autocomplete="off">
-    <p id="hint" aria-live="polite">Sag oder schreib, was du hören willst. Jedes Wort bringt ein paar Atome mit.</p>
-    <button id="mic" type="button" aria-pressed="false" aria-label="Sprechen" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <p id="line"><span id="hint" aria-live="polite">Sag oder schreib, was du hören willst. Jedes Wort bringt ein paar Atome mit.</span> <button id="think" type="button" hidden>Claude mitdenken lassen</button></p>
     <input id="say" type="text" aria-label="Was willst du hören?" placeholder="Dunkler Drill, viel Regen" enterkeyhint="go" maxlength="160">
+    <button id="mic" type="button" aria-pressed="false" aria-label="Sprechen" data-face="mic"><svg class="m" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><svg class="s" viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
     <div id="knob">
       <input id="hard" type="range" min="0" max="100" value="45" aria-label="Härte">
       <svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="36" pathLength="360" stroke-dasharray="270 90" transform="rotate(135 42 42)"/><circle id="arc" cx="42" cy="42" r="36" pathLength="360" stroke-dasharray="120 240" transform="rotate(135 42 42)"/></svg>

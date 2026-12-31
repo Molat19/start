@@ -186,3 +186,9 @@ export function fromAI(a, state, text) {
     fresh: true, travel: false, drop: false, hint: '', hits: 1, vague: false, rest: [],
   };
 }
+
+// Wurde gesprochen statt getippt? Diktat fügt mehrere Wörter in einem Rutsch ein, Finger nie. Einfügen aus der Ablage zählt nicht.
+export function spoken(before, now, type = '') {
+  if (/dictation/i.test(type)) return true; if (/paste|drop|delete|history/i.test(type)) return false;
+  let i = 0; while (i < before.length && before[i] === now[i]) i++; return /\S\s+\S/.test(now.slice(i));
+}

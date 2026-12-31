@@ -85,10 +85,10 @@ export class World {
     const rb = (fmt, at) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); if (ms) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, fmt, w, h); else gl.renderbufferStorage(gl.RENDERBUFFER, fmt, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, r); return r; };
     if (ms) { t.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, t.ms); t.rc = rb(f, gl.COLOR_ATTACHMENT0); } t.rd = rb(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT); return t;
   }
-  free(t) { const gl = this.gl; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); if (t.ms) gl.deleteFramebuffer(t.ms); if (t.rc) gl.deleteRenderbuffer(t.rc); if (t.rd) gl.deleteRenderbuffer(t.rd); }
+  release(t) { const gl = this.gl; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); if (t.ms) gl.deleteFramebuffer(t.ms); if (t.rc) gl.deleteRenderbuffer(t.rc); if (t.rd) gl.deleteRenderbuffer(t.rd); }
   resize() {
     const gl = this.gl, w = Math.max(2, Math.round(this.canvas.clientWidth * this.scale)), h = Math.max(2, Math.round(this.canvas.clientHeight * this.scale)); if (this.main && this.main.w === w && this.main.h === h) return;
-    this.canvas.width = w; this.canvas.height = h; for (const t of [this.main, this.ref, ...(this.mips || [])]) if (t) this.free(t); const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES), ms = s && s.length ? Math.min(4, s[0]) : 0;
+    this.canvas.width = w; this.canvas.height = h; for (const t of [this.main, this.ref, ...(this.mips || [])]) if (t) this.release(t); const s = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES), ms = s && s.length && !this.lean ? Math.min(4, s[0]) : 0;
     this.main = this.target(w, h, ms); this.ref = this.target(Math.max(2, w >> 1), Math.max(2, h >> 1), 0); this.mips = []; for (let i = 1; i <= 5; i++) { const a = w >> i, b = h >> i; if (Math.min(a, b) < 4) break; this.mips.push(this.target(a, b)); }
   }
 
@@ -177,8 +177,16 @@ export class World {
     if (!this.moment && t > this.nextMoment && this.live && this.place.moments?.length) this.startMoment(this.place.moments[Math.floor(Math.random() * this.place.moments.length)]);
     const T = this.text; if (T.until && t > T.until) T.to = 0; T.on = E(T.on, T.to, T.to ? .45 : .8);
     const c = wo.cam, x = path(this.z) * (wo.road[1] || c.still ? 1 : .92) + c.x, dry = wo.surface === 4 || c.still, under = wo.room ? wo.floor : wo.road[1] && wo.surface === 1 ? 0 : wo.surface === 5 && !c.still ? 0 : Math.max(this.heightAt(x, this.z + 1.5), this.heightAt(x, this.z + 4), dry ? -9 : 0);
-    this.camY = this.camJump ? under + c.y : E(this.camY, under + c.y, 1.2); this.camJump = false; this.camX = x; this.under = under; this.resize(); this.draw();
-    if (!this.fixed) { this.ms.push(dt * 1000); if (this.ms.length > 50) { const s = this.ms.sort((a, b) => a - b)[25]; this.ms = []; if (s > 25 && this.scale > .5) this.scale = Math.max(.5, this.scale * .82); } }
+    this.camY = this.camJump ? under + c.y : E(this.camY, under + c.y, 1.2); this.camJump = false; this.camX = x; this.under = under; this.resize(); if (!(this.lean && performance.now() < this.hold)) this.draw();
+    this.pace(real * 1000);
+  }
+  typing() { this.hold = performance.now() + 450; }              // auf langsamen Geräten hat Tippen Vorrang vor dem Zeichnen
+  // Auflösung ans Gerät anpassen. Je langsamer, desto schneller und weiter runter: Tippen und Reden müssen immer flüssig bleiben.
+  pace(ms) {
+    if (this.fixed || ms >= 2000) return; const a = this.ms; a.push(ms); this.sum = (this.sum || 0) + ms; if (a.length < 5 || a.length < 50 && this.sum < 1200) return;
+    const s = a.sort((x, y) => x - y)[a.length >> 1], was = this.was; this.ms = []; this.sum = 0; if (s <= 25 || this.enough) return;
+    if (was && s < 45 && s > was.s * .93) { this.scale = was.scale; this.enough = true; return; }      // kleiner hilft nicht: Dann drosselt das Gerät selbst (Stromsparen), also wieder scharf
+    const [low, f] = s > 120 ? [.25, .5] : s > 60 ? [.35, .68] : [.5, .82]; if (s > 60 && !this.lean) { this.lean = true; this.main.w = 0; } if (this.scale <= low) return; this.was = { s, scale: this.scale }; this.scale = Math.max(low, this.scale * f);
   }
   startMoment(name) { const b = this.build('mo' + this.t); b.at(0, 0, 0); this.z0m = this.z; const keep = this.z0; this.z0 = this.z; const m = MOMENT[name](b, this); this.moment = { ...m, b, t0: this.t, ref: this.z }; this.z0 = keep; return m; }
 
@@ -227,7 +235,7 @@ export class World {
       use('land', W, H, mir); gl.bindVertexArray(this.landVAO); gl.drawElements(gl.TRIANGLES, this.landN, gl.UNSIGNED_INT, 0); if (Y.n) { use('rock', W, H, mir); gl.bindVertexArray(Y.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, Y.verts, Y.n); } things(W, H, mir, 0); if (this.ride && (mir > 0 || !on)) things(W, H, mir, 2); };
     const soft = (W, H, mir) => { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); things(W, H, mir, 1); if (ng) { gl.blendFunc(gl.ONE, gl.ONE); use('glow', W, H, mir); gl.bindVertexArray(this.glowVAO); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ng); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } };
     const write = (W, H, mir) => { if (this.text.on < .01) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const v = use('text', W, H, mir); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.textTex); v('uTex', 'uniform1i', 1); v('uT', 'uniform4fv', tp); v('uOn', 'uniform1f', this.text.on); gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); };
-    const mirror = [0, 1, 2, 6].includes(wo.surface); if (mirror && X[2] > 0) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.ref.fb); scene(this.ref.w, this.ref.h, -1); soft(this.ref.w, this.ref.h, -1); if (!wo.room) write(this.ref.w, this.ref.h, -1); }
+    const mirror = [0, 1, 2, 6].includes(wo.surface); this.odd = !this.odd; if (mirror && X[2] > 0 && !(this.lean && this.odd)) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.ref.fb); scene(this.ref.w, this.ref.h, -1); soft(this.ref.w, this.ref.h, -1); if (!wo.room) write(this.ref.w, this.ref.h, -1); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.main.ms || this.main.fb); scene(w, h, 1); if (!this.live) this.drawAtoms(use, w, h, cam, f, tan, tall);
     if (wo.grass[0] && X[1] > 0) { use('grass', w, h, 1); gl.bindVertexArray(this.vao0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 5, Math.round((wo.kind === 9 ? 34000 : 22000) * Math.min(1, this.scale + .25))); }
     if (!dry && X[2] > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(wo.surface !== 5); const v = use('water', w, h, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mirror ? this.ref.tex : this.noiseTex); v('uRef', 'uniform1i', 1); if (wo.wave) { gl.bindVertexArray(this.landVAO); gl.drawElements(gl.TRIANGLES, this.landN, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(this.vao0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.disable(gl.BLEND); }

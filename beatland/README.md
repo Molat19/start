@@ -20,6 +20,8 @@ neue Melodie. Erst wenn alle Orte dran waren, wiederholt sich einer.
     python3 -m http.server 8000
 
 Dann `http://localhost:8000` in Chrome, Edge oder Safari öffnen. Das Mikrofon geht nur über `localhost` oder `https`.
+
+Der runde Knopf neben dem Textfeld ist das Mikro. Steht Text im Feld, wird er zum Pfeil und schickt ab. Hat der Browser keine Spracherkennung, geht am Handy das Mikro auf der Tastatur: Nach dem Diktat startet der Beat von allein.
 Schreiben geht überall. Chrome schickt die Sprachaufnahme zur Erkennung an Google.
 
 ## Was es versteht
